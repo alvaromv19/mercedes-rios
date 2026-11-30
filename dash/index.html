@@ -176,12 +176,14 @@ tr.tot td{font-weight:800;color:var(--neon);border-top:1px solid var(--border-2)
     <div class="filters">
       <select id="f-funnel" class="sel" onchange="render()"></select>
       <select id="f-src" class="sel" onchange="render()"></select>
+      <select id="f-met" class="sel" onchange="render()" title="Método de cobro"><option value="all">Todos los métodos</option><option value="stripe">Stripe</option><option value="zelle">Zelle</option><option value="transferencia">Transferencia</option><option value="paypal">PayPal</option><option value="efectivo">Efectivo</option><option value="otro">Otro</option><option value="sin_dato">Sin dato</option></select>
       <select id="f-range" class="sel" onchange="onRange()">
         <option value="all">Todo el histórico</option><option value="7">Últimos 7 días</option>
         <option value="30">Últimos 30 días</option><option value="month">Este mes</option>
         <option value="prev">Mes anterior</option><option value="custom">Personalizado</option>
       </select>
       <span id="custom" class="hidden"><input type="date" id="f-from" class="sel" onchange="render()"> <input type="date" id="f-to" class="sel" onchange="render()"></span>
+      <button class="btn adm" onclick="openSale()">+ Venta</button>
       <button class="btn adm" onclick="openPay()">+ Pago</button>
       <button class="btn adm" onclick="openSpend()">+ Inversión</button>
       <button class="btn adm" onclick="openTool()">+ Herramienta</button>
@@ -247,6 +249,12 @@ tr.tot td{font-weight:800;color:var(--neon);border-top:1px solid var(--border-2)
   <!-- CASH -->
   <section id="v-cash" class="view">
     <div class="grid k6" id="kpi-cash2"></div>
+    <div id="warn-stripe"></div>
+    <div class="sec">Cobros por método</div>
+    <div class="grid c2">
+      <div class="card"><h3>Cobrado por método</h3><div class="sub">Pagos con fecha en el periodo · Stripe = tarjeta / link de pago, sincronizado desde Stripe</div><div id="by-met"></div></div>
+      <div class="card"><h3>Pagos del periodo</h3><div class="sub">Cada cobro con su método y de dónde se registró</div><div class="tw" style="max-height:340px"><table id="t-pays"></table></div></div>
+    </div>
     <div class="sec">Cartera</div>
     <div class="grid c2">
       <div class="card"><h3>Cobrado por mes</h3><div class="sub">Bruto (USD) según fecha del pago</div><div class="chart"><canvas id="ch-month"></canvas></div></div>
@@ -387,6 +395,12 @@ const fdt=ts=>ts?new Date(ts).toLocaleString("es-PE",{day:"2-digit",month:"short
 const SRC_ALIAS={ig:"instagram",insta:"instagram",manychat:"instagram",facebook:"meta",fb:"meta"};
 const srcOf=c=>{const v=(c?.first_source||"").toLowerCase().trim(); return v?(SRC_ALIAS[v]||v):"instagram";};
 const isHT=s=>PR[s.product_id]?.tipo!=="membresia";
+// Método de cobro normalizado. Todo cobro con tarjeta/link de pago es Stripe.
+const METODO={stripe:"Stripe",zelle:"Zelle",transferencia:"Transferencia",paypal:"PayPal",efectivo:"Efectivo",otro:"Otro",sin_dato:"Sin dato"};
+const metOf=p=>{const v=String(p?.metodo||"").toLowerCase(); if(p?.origen==="stripe"||/stripe|tarjeta|card|link/.test(v)) return "stripe";
+  if(/zelle/.test(v)) return "zelle"; if(/transfer|dep[oó]sito|banc/.test(v)) return "transferencia"; if(/paypal/.test(v)) return "paypal"; if(/efectivo|cash/.test(v)) return "efectivo"; return v?"otro":"sin_dato";};
+const ORIGEN={stripe:"Stripe (automático)",ghl:"Form de la closer",manual:"Registro manual",backfill:"Histórico"};
+const metPill=p=>{const k=metOf(p); return `<span class="pill"><i style="background:${k==="stripe"?"#8b7cff":k==="zelle"?"var(--s2)":"var(--s3)"}"></i>${METODO[k]}</span>`;};
 const ENTRY=new Set(["diag_iniciado","registro_webinar","form_evaluacion","cita_agendada"]);
 const STATUS={pagado:["var(--good)","Pagado"],pendiente:["var(--warn)","Pendiente"],vencido:["var(--crit)","Vencido"],suscripcion:["var(--s1)","Suscripción"],cancelada:["var(--muted)","Cancelada"],reembolsada:["var(--muted)","Reembolsada"]};
 const pill=(st)=>{const [c,l]=STATUS[st]||["var(--muted)",st]; return `<span class="pill"><i style="background:${c}"></i>${l}</span>`;};
@@ -409,7 +423,8 @@ function ctx(funnelOverride){
   const inR=ts=>{const d=day(ts); return !!d && (!from||d>=from) && (!to||d<=to);};
   const fOk=x=>fu==="all"||x===fu;
   const cOk=id=>src==="all"||srcOf(C[id])===src;
-  return {from,to,fu,src,inR,fOk,cOk};
+  const met=$("f-met").value; const pOk=p=>met==="all"||metOf(p)===met;
+  return {from,to,fu,src,met,inR,fOk,cOk,pOk};
 }
 function initFilters(){
   const fsel=$("f-funnel"), cur=fsel.value||"all";
@@ -435,16 +450,18 @@ function metrics(x){
   const noshow=uniq(apS.filter(a=>a.estado==="no_show").map(a=>a.contact_id)).filter(id=>!asis.includes(id));
   const sales=D.sales.filter(s=>x.inR(s.fecha_venta)&&x.fOk(s.funnel_id)&&x.cOk(s.contact_id)&&!["cancelada","reembolsada"].includes(s.estado));
   const ht=sales.filter(isHT);
-  const pays=D.payments.filter(p=>p.estado==="pagado"&&x.inR(p.fecha)&&(x.fu==="all"||x.fOk(salesById[p.sale_id]?.funnel_id))&&(x.src==="all"||x.cOk(p.contact_id)));
+  const pays=D.payments.filter(p=>p.estado==="pagado"&&x.pOk(p)&&x.inR(p.fecha)&&(x.fu==="all"||x.fOk(salesById[p.sale_id]?.funnel_id))&&(x.src==="all"||x.cOk(p.contact_id)));
   const spend=D.ad_spend.filter(a=>x.inR(a.fecha)&&x.fOk(a.funnel_id));
   const bruto=sum(pays,"monto_bruto"), fee=sum(pays,"fee");
   const bruto1=sum(pays,"_b1"), neto1=bruto1-sum(pays,"_f1");
+  const feeStripe=sum(pays.filter(p=>metOf(p)==="stripe"),"fee"), feeOtros=fee-feeStripe, feeEst=pays.some(p=>p.fee_estimado);
   return {ev,leads,diag,agend,asis,noshow,sales,ht,pays,spend,
-    contratado:sum(ht,"valor_total"), bruto, fee, neto:bruto-fee, bruto1, neto1,
+    contratado:sum(ht,"valor_total"), bruto, fee, feeStripe, feeOtros, feeEst, neto:bruto-fee, bruto1, neto1,
     saldo:sum(ht,s=>s._saldo), vencido:sum(ht.filter(s=>s._estado==="vencido"),s=>s._saldo),
     cobradoCohorte:sum(ht,s=>s._bruto), inversion:sum(spend,"gasto"),
     compradores:uniq(ht.map(s=>s.contact_id))};
 }
+const feeTxt=m=>`comisión Stripe ${usd(m.feeStripe,2)}${m.feeEst?" (estimada)":""}`+(m.feeOtros>0.004?` · otras comisiones ${usd(m.feeOtros,2)}`:"");
 const kpi=(l,v,d="",cls="")=>`<div class="card kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
 const initials=n=>String(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
 // Etapas sin dato en medio (p. ej. funnel sin diagnóstico) se omiten para no fabricar una fuga del 100%.
@@ -491,7 +508,7 @@ function renderResumen(x,m){
   $("kpi-cash").innerHTML=[
     kpi("Facturación contratada",usd(m.contratado),`${m.ht.length} ventas del periodo`),
     kpi("Cash collected (bruto)",usd(m.bruto),"pagos con fecha en el periodo","hero"),
-    kpi("Cash neto",usd(m.neto),`fees pasarela ${usd(m.fee,2)}`),
+    kpi("Cash neto",usd(m.neto),feeTxt(m)),
     kpi("Por cobrar",usd(m.saldo),`de ventas del periodo · ${pct(m.cobradoCohorte,m.contratado)} cobrado`),
     kpi("Inversión ads",m.inversion?usd(m.inversion):"—",m.inversion?`ROAS cash ${(m.bruto/m.inversion).toFixed(2)}x`:"sin datos de gasto"),
     kpi("Cash por lead",m.leads.length?usd(m.bruto/m.leads.length,2):"—","bruto / leads"),
@@ -601,9 +618,20 @@ function renderCash(x,m){
     kpi("Vencido",usd(venc),venc?"requiere gestión hoy":"nada vencido"),
     kpi("Vence en 30 días",usd(in30),"cuotas con fecha"),
     kpi("Saldo sin fecha",usd(sinFecha),sinFecha?"definir fecha de cuota":"todo programado"),
-  ].join("")+`<div class="card kpi hero" style="grid-column:1/-1"><div class="l">Cash collected del periodo seleccionado</div><div class="v">${usd(m.bruto,2)} <span class="muted" style="font-size:1rem;font-weight:600">bruto · ${usd(m.neto,2)} neto · fees ${usd(m.fee,2)}</span></div></div>`;
+  ].join("")+`<div class="card kpi hero" style="grid-column:1/-1"><div class="l">Cash collected del periodo seleccionado</div><div class="v">${usd(m.bruto,2)} <span class="muted" style="font-size:1rem;font-weight:600">bruto · ${usd(m.neto,2)} neto · ${feeTxt(m)}</span></div></div>`;
+  // ventas creadas por Stripe sin form de la closer
+  const sinForm=D.sales.filter(s=>String(s.external_id||"").startsWith("stripe:sale:")&&!s.closer_id&&s.modalidad!=="suscripcion"&&!["cancelada","reembolsada"].includes(s.estado));
+  $("warn-stripe").innerHTML=sinForm.length?`<div class="warnbox"><b>${sinForm.length} venta${sinForm.length>1?"s":""} cobrada${sinForm.length>1?"s":""} en Stripe sin form de la closer:</b> ${sinForm.map(s=>`<a href="#" onclick="journey('${s.contact_id}');return false" style="color:var(--neon)">${esc(C[s.contact_id]?.nombre)}</a> (${usd(s.valor_total)})`).join(", ")}. Ya cuentan en el cash; falta asignarles closer → que la closer llene el form "Resultado de llamada" o asígnala desde Supabase.</div>`:"";
+  // cobrado por método
+  const pm=D.payments.filter(p=>p.estado==="pagado"&&x.inR(p.fecha)&&(fu==="all"||salesById[p.sale_id]?.funnel_id===fu)&&x.cOk(p.contact_id));
+  const gm={}; pm.forEach(p=>{const k=metOf(p); (gm[k]??={n:0,b:0,f:0,est:false}); gm[k].n++; gm[k].b+=+p.monto_bruto; gm[k].f+=+p.fee; gm[k].est||=!!p.fee_estimado;});
+  const totM=sum(pm,"monto_bruto");
+  $("by-met").innerHTML=Object.keys(gm).length?`<table><tr><th>Método</th><th class="num">Pagos</th><th class="num">Bruto</th><th class="num">Comisión</th><th class="num">Neto</th><th>Participación</th></tr>`+
+    Object.entries(gm).sort((a,b)=>b[1].b-a[1].b).map(([k,v])=>`<tr class="click" onclick="$('f-met').value='${k}';render()"><td>${metPill({metodo:k})}</td><td class="num">${v.n}</td><td class="num">${usd(v.b,2)}</td><td class="num">${usd(v.f,2)}${v.est?' <span class="muted" title="Estimada: 2.9% + 0.30 tarjeta US · 4.4% + 0.30 internacional">est.</span>':""}</td><td class="num">${usd(v.b-v.f,2)}</td><td><div class="bar"><div style="width:${totM?v.b/totM*100:0}%"></div></div></td></tr>`).join("")+`</table><div class="note">Clic en un método para filtrar todo el dashboard por él.</div>`:`<div class="fv-empty">Sin pagos en el periodo.</div>`;
+  $("t-pays").innerHTML=`<tr><th>Fecha</th><th>Cliente</th><th>Método</th><th class="num">Monto</th><th class="num">Comisión</th><th>Registrado por</th></tr>`+
+    (pm.filter(x.pOk).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).map(p=>`<tr class="click" onclick="journey('${p.contact_id}')"><td>${fdate(p.fecha)}</td><td>${esc(C[p.contact_id]?.nombre||"—")}</td><td>${metPill(p)}</td><td class="num">${usd(p.monto_bruto,2)}</td><td class="num">${usd(p.fee,2)}</td><td class="muted">${ORIGEN[p.origen]||esc(p.origen)}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">Sin pagos.</td></tr>`);
   // por mes
-  const bm={}; D.payments.filter(p=>p.estado==="pagado"&&(fu==="all"||salesById[p.sale_id]?.funnel_id===fu)&&x.cOk(p.contact_id)).forEach(p=>{const k=day(p.fecha).slice(0,7); bm[k]=(bm[k]||0)+ +p.monto_bruto;});
+  const bm={}; D.payments.filter(p=>p.estado==="pagado"&&x.pOk(p)&&(fu==="all"||salesById[p.sale_id]?.funnel_id===fu)&&x.cOk(p.contact_id)).forEach(p=>{const k=day(p.fecha).slice(0,7); bm[k]=(bm[k]||0)+ +p.monto_bruto;});
   const mk=Object.keys(bm).sort();
   barChart("ch-month",{labels:mk.map(k=>new Date(k+"-15").toLocaleDateString("es-PE",{month:"short",year:"numeric"})),data:mk.map(k=>bm[k])},"Cobrado","var(--s1)",true);
   // próximos cobros
@@ -634,7 +662,7 @@ function renderCash(x,m){
   }
   const un=D.payments.filter(p=>!p.sale_id);
   $("t-unas").innerHTML=`<tr><th>Fecha</th><th>Contacto</th><th class="num">Monto</th><th>Método</th></tr>`+
-    (un.map(p=>`<tr class="click" onclick="journey('${p.contact_id}')"><td>${fdate(p.fecha)}</td><td>${esc(C[p.contact_id]?.nombre||C[p.contact_id]?.email||"—")}</td><td class="num">${usd(p.monto_bruto,2)}</td><td>${esc(p.metodo||"—")}</td></tr>`).join("")||`<tr><td colspan="4" class="muted">Todo asignado.</td></tr>`);
+    (un.map(p=>`<tr class="click" onclick="journey('${p.contact_id}')"><td>${fdate(p.fecha)}</td><td>${esc(C[p.contact_id]?.nombre||C[p.contact_id]?.email||"—")}</td><td class="num">${usd(p.monto_bruto,2)}</td><td>${metPill(p)}</td></tr>`).join("")||`<tr><td colspan="4" class="muted">Todo asignado.</td></tr>`);
 }
 
 // ---------------------------------------------------------------- CLOSERS
@@ -742,7 +770,7 @@ function journey(id){
     <div class="grid k6" style="margin:16px 0">${kpi("Etapa",stageOf(id)[1])}${kpi("Primer toque",fdate(c.first_seen_at),esc(srcOf(c))+(c.first_campaign?" · "+esc(c.first_campaign):""))}${kpi("Comprado",usd(sum(ss,"valor_total")),ss.map(s=>PR[s.product_id]?.nombre).join(", ")||"—")}${kpi("Pagado",usd(sum(ss,s=>s._bruto)),"saldo "+usd(sum(ss,s=>s._saldo)))}</div>
     <div class="grid c2"><div><div class="sec" style="margin-top:0">Recorrido</div><div class="tl">${ev.map(e=>`<div class="it" style="--dot:${EVC[e.tipo]||"var(--muted)"}"><div class="t">${fdt(e.occurred_at)}</div><div class="h">${EVL[e.tipo]||esc(e.tipo)}</div><div class="muted" style="font-size:.78rem">${esc(det(e))}</div></div>`).join("")||'<div class="muted">Sin eventos</div>'}</div></div>
     <div>${ap.length?`<div class="sec" style="margin-top:0">Llamadas</div>${ap.map(a=>`<div class="card" style="padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between"><b>${fdt(a.scheduled_at)}</b><span class="pill">${esc(a.estado)}${a.resultado?" · "+esc(a.resultado):""}</span></div><div class="muted" style="font-size:.78rem">${esc(CL[a.closer_id]?.nombre||"sin closer")} · ${esc(a.inversion_declarada||"")}</div>${a.notas?`<div style="font-size:.8rem;margin-top:6px;color:var(--text-2)">${esc(a.notas)}</div>`:""}</div>`).join("")}`:""}
-    ${ss.length?`<div class="sec">Compras y pagos</div>${ss.map(s=>`<div class="card" style="padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between"><b>${esc(PR[s.product_id]?.nombre)}</b>${pill(s._estado)}</div><div class="muted" style="font-size:.78rem">${fdate(s.fecha_venta)} · ${esc(s.modalidad.replace("_"," "))} · valor ${usd(s.valor_total)} · saldo ${usd(s._saldo)}${s._next?.vence?" · próxima "+fdate(s._next.vence):""}</div>${(paysBySale[s.id]||[]).map(p=>`<div style="font-size:.8rem;margin-top:4px">• ${fdate(p.fecha)} — ${usd(p.monto_bruto,2)} ${p.metodo?"("+esc(p.metodo)+")":""} ${p.estado!=="pagado"?pill(p.estado):""}</div>`).join("")}</div>`).join("")}`:""}
+    ${ss.length?`<div class="sec">Compras y pagos</div>${ss.map(s=>`<div class="card" style="padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between"><b>${esc(PR[s.product_id]?.nombre)}</b>${pill(s._estado)}</div><div class="muted" style="font-size:.78rem">${fdate(s.fecha_venta)} · ${esc(s.modalidad.replace("_"," "))} · valor ${usd(s.valor_total)} · saldo ${usd(s._saldo)}${s._next?.vence?" · próxima "+fdate(s._next.vence):""}</div>${(paysBySale[s.id]||[]).map(p=>`<div style="font-size:.8rem;margin-top:4px">• ${fdate(p.fecha)} — ${usd(p.monto_bruto,2)} · ${METODO[metOf(p)]} ${p.estado!=="pagado"?pill(p.estado):""}</div>`).join("")}</div>`).join("")}`:""}
     ${Object.keys(perfil).length?`<div class="sec">Perfil</div><table>${flat(perfil).map(([k,v])=>`<tr><td class="muted" style="width:40%">${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</table>`:""}</div></div>`;
   $("modal").classList.add("on");
 }
@@ -752,10 +780,10 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeModal(); });
 // ---------------------------------------------------------------- REGISTRO MANUAL (admin)
 function openPay(){
   const open=D.sales.filter(s=>s._saldo>0).sort((a,b)=>(C[a.contact_id]?.nombre||"").localeCompare(C[b.contact_id]?.nombre||""));
-  $("modal-body").innerHTML=`<h2>Registrar pago manual</h2><p class="muted" style="font-size:.82rem;margin-bottom:14px">Para cuotas posteriores o cualquier cobro que no se registró en el form de resultado de GHL (Zelle, transferencia, tarjeta, PayPal, efectivo). No repitas el cobro inicial que la closer ya cargó en el form.</p>
+  $("modal-body").innerHTML=`<h2>Registrar pago manual</h2><p class="muted" style="font-size:.82rem;margin-bottom:14px">Cuotas posteriores pagadas fuera de Stripe (Zelle, transferencia, PayPal, efectivo). Los cobros por Stripe entran solos: no los registres aquí. No repitas el cobro inicial que la closer ya cargó en el form.</p>
    <div class="form"><label style="grid-column:1/-1">Venta<select id="p-sale" class="sel">${open.map(s=>`<option value="${s.id}">${esc(C[s.contact_id]?.nombre)} — ${esc(PR[s.product_id]?.nombre)} · saldo ${usd(s._saldo)}</option>`).join("")}</select></label>
    <label>Monto (USD)<input id="p-monto" class="sel" type="number" step="0.01"></label><label>Fecha<input id="p-fecha" class="sel" type="date" value="${today()}"></label>
-   <label>Método<select id="p-met" class="sel"><option>zelle</option><option>transferencia</option><option>paypal</option><option>efectivo</option><option>otro</option></select></label><label>Comisión/fee<input id="p-fee" class="sel" type="number" step="0.01" value="0"></label></div>
+   <label>Método<select id="p-met" class="sel"><option value="zelle">Zelle</option><option value="transferencia">Transferencia</option><option value="paypal">PayPal</option><option value="efectivo">Efectivo</option><option value="otro">Otro</option></select></label><label>Comisión/fee<input id="p-fee" class="sel" type="number" step="0.01" value="0"></label></div>
    <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" onclick="savePay()">Guardar</button></div>`;
   $("modal").classList.add("on");
 }
@@ -766,6 +794,46 @@ async function savePay(){
     await sb.from("events").insert({contact_id:s.contact_id,funnel_id:s.funnel_id,tipo:"pago",occurred_at:row.fecha,origen:"manual",data:{monto,metodo:row.metodo}}); await load(); }
   else { D.payments.push({...row,id:crypto.randomUUID()}); index(); }
   closeModal(); render();
+}
+// Venta registrada fuera del form de la closer (p. ej. pagada por Zelle o transferencia)
+function openSale(){
+  const cs=D.contacts.slice().sort((a,b)=>(a.nombre||"").localeCompare(b.nombre||""));
+  $("modal-body").innerHTML=`<h2>Registrar venta</h2><p class="muted" style="font-size:.82rem;margin-bottom:14px">Solo para ventas que NO entraron por el form "Resultado de llamada" de GHL. Si la cobraste por Stripe no la registres: llega sola desde Stripe.</p>
+   <div class="form"><label style="grid-column:1/-1">Cliente (busca por nombre o correo; si no existe, escribe nombre y correo nuevos)<input id="v-c" class="sel" list="v-cl" placeholder="Nombre · correo"><datalist id="v-cl">${cs.map(c=>`<option value="${esc((c.nombre||"")+" · "+(c.email||c.telefono||c.id.slice(0,6)))}">`).join("")}</datalist></label>
+   <label>Producto<select id="v-p" class="sel">${P.map(p=>`<option value="${p.id}">${esc(p.nombre)}</option>`).join("")}</select></label>
+   <label>Closer<select id="v-cl2" class="sel"><option value="">— sin closer —</option>${D.closers.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join("")}</select></label>
+   <label>Fecha de venta<input id="v-f" class="sel" type="date" value="${today()}"></label>
+   <label>Modalidad<select id="v-m" class="sel"><option value="pago_unico">Pago único</option><option value="2_cuotas">2 cuotas</option><option value="3_cuotas">3 cuotas</option><option value="reserva">Reserva + pago restante</option></select></label>
+   <label>Valor total (USD)<input id="v-t" class="sel" type="number" step="0.01"></label><label>1ª cuota (base closers/LLC)<input id="v-1" class="sel" type="number" step="0.01" placeholder="= total si es pago único"></label>
+   <label>Cobrado hoy (USD)<input id="v-h" class="sel" type="number" step="0.01"></label>
+   <label>Método<select id="v-met" class="sel"><option value="zelle">Zelle</option><option value="transferencia">Transferencia</option><option value="paypal">PayPal</option><option value="efectivo">Efectivo</option><option value="otro">Otro</option></select></label>
+   <label>Comisión/fee del cobro<input id="v-fee" class="sel" type="number" step="0.01" value="0"></label></div>
+   <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" onclick="saveSale()">Guardar</button></div>`;
+  $("modal").classList.add("on");
+}
+async function saveSale(){
+  const txt=$("v-c").value.trim(); if(!txt) return alert("Indica el cliente");
+  const total=+$("v-t").value, hoy=+$("v-h").value||0, mod=$("v-m").value, fecha=$("v-f").value;
+  if(!(total>0)) return alert("Valor total inválido");
+  const n=mod==="2_cuotas"?2:mod==="3_cuotas"?3:mod==="reserva"?2:1;
+  const primera=+$("v-1").value||(n===1?total:mod==="reserva"?total:+(total/n).toFixed(2));
+  let c=D.contacts.find(c=>txt===(c.nombre||"")+" · "+(c.email||c.telefono||c.id.slice(0,6)));
+  if(!c){ const [nom,mail]=txt.split("·").map(z=>z?.trim()); const row={nombre:nom||txt,email:/@/.test(mail||"")?mail:null,first_seen_at:fecha+"T12:00:00-05:00"};
+    if(LIVE){ const {data,error}=await sb.from("contacts").insert(row).select().single(); if(error) return alert(error.message); c=data; } else { c={...row,id:crypto.randomUUID()}; D.contacts.push(c); } }
+  const sale={contact_id:c.id,product_id:$("v-p").value,closer_id:$("v-cl2").value||null,fecha_venta:fecha,valor_total:total,modalidad:mod,metodo:$("v-met").value,estado:"activa",primera_cuota:PR[$("v-p").value]?.tipo==="membresia"?null:primera,external_id:"manual:"+crypto.randomUUID(),notas:"Registrada desde el dashboard"};
+  // plan: [cobrado hoy, complemento de la 1ª cuota] (reserva) o 1ª cuota hoy; luego el resto cada 30 días
+  const plan=[]; const add=(m,d)=>plan.push({monto:+m.toFixed(2),vence:ymd(new Date(new Date(fecha+"T12:00:00").getTime()+d*864e5))});
+  if(mod==="reserva"&&hoy>0&&hoy<primera){ add(hoy,0); add(primera-hoy,30); } else add(primera,0);
+  const resto=Math.max(total-primera,0); for(let i=1;i<n&&resto>0&&mod!=="reserva";i++) add(resto/(n-1),30*(plan.length));
+  const pay=hoy>0?{contact_id:c.id,fecha:fecha+"T12:00:00-05:00",monto_bruto:hoy,fee:+$("v-fee").value||0,metodo:$("v-met").value,origen:"manual",estado:"pagado"}:null;
+  if(LIVE){
+    const {data:sv,error}=await sb.from("sales").insert(sale).select("id").single(); if(error) return alert(error.message);
+    if(sale.primera_cuota!=null){ const {error:e2}=await sb.from("installments").insert(plan.map((p,i)=>({sale_id:sv.id,n:i+1,...p}))); if(e2) alert(e2.message); }
+    if(pay){ const {error:e3}=await sb.from("payments").insert({...pay,sale_id:sv.id}); if(e3) alert(e3.message); }
+    await sb.from("events").insert({contact_id:c.id,tipo:"venta",occurred_at:fecha+"T12:00:00-05:00",origen:"manual",data:{monto:total,metodo:sale.metodo}});
+    await load();
+  } else { const id=crypto.randomUUID(); D.sales.push({...sale,id}); plan.forEach((p,i)=>D.installments.push({sale_id:id,n:i+1,...p})); if(pay) D.payments.push({...pay,sale_id:id,id:crypto.randomUUID()}); index(); }
+  closeModal(); initFilters(); render();
 }
 function openSpend(){
   $("modal-body").innerHTML=`<h2>Registrar inversión publicitaria</h2><p class="muted" style="font-size:.82rem;margin-bottom:14px">Gasto diario por funnel y plataforma (se puede automatizar luego desde Meta/TikTok).</p>
