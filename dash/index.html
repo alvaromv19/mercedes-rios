@@ -187,6 +187,7 @@ tr.tot td{font-weight:800;color:var(--neon);border-top:1px solid var(--border-2)
       <button class="btn adm" onclick="openPay()">+ Pago</button>
       <button class="btn adm" onclick="openSpend()">+ Inversión</button>
       <button class="btn adm" onclick="openTool()">+ Herramienta</button>
+      <button class="btn live-only" id="btn-sync" onclick="syncGHL()" title="Trae ya las transacciones de Stripe y los accesos a cursos desde GHL (también corre solo cada 15 min)">⟳ Sincronizar Stripe</button>
       <button class="btn" onclick="reload()" title="Recargar datos">↻</button>
       <button class="btn live-only" onclick="logout()">Salir</button>
     </div>
@@ -197,6 +198,7 @@ tr.tot td{font-weight:800;color:var(--neon);border-top:1px solid var(--border-2)
     <button class="tab" data-v="cash">Cash Collect</button>
     <button class="tab" data-v="closers">Closers</button>
     <button class="tab" data-v="productos">Productos</button>
+    <button class="tab" data-v="acceso">Clientes, contratos y accesos</button>
     <button class="tab" data-v="clientes">Leads & Journey</button>
   </nav>
 </header>
@@ -290,6 +292,19 @@ tr.tot td{font-weight:800;color:var(--neon);border-top:1px solid var(--border-2)
     <div class="card" style="margin-top:14px"><h3>Detalle de ventas</h3><div class="sub">Producto, cliente, fecha, modalidad y estado de cobro</div><div class="tw"><table id="t-saleslist"></table></div></div>
   </section>
 
+  <!-- CLIENTES / CONTRATOS / ACCESOS -->
+  <section id="v-acceso" class="view">
+    <div class="grid k4" id="kpi-acc"></div>
+    <div class="sec">Clientes high-ticket</div>
+    <div class="card"><div class="card-h"><div><h3>Contrato, cobro y acceso por cliente</h3><div class="sub">Acceso = inscrito hoy en el curso de GHL Memberships (se actualiza cada 15 min o con "Sincronizar Stripe"). Clic en el nombre para ver el journey.</div></div>
+      <select id="acc-f" class="sel" onchange="renderAcceso()"><option value="">Todos</option><option value="alerta">Solo con alerta</option><option value="sin_contrato">Sin contrato</option><option value="sin_acceso">Pagó y sin acceso</option><option value="vencido">Con acceso y pago vencido</option></select></div>
+      <div class="tw"><table id="t-acc"></table></div></div>
+    <div class="grid c2" style="margin-top:16px">
+      <div class="card"><h3>Miembros Ruta Black</h3><div class="sub">Suscripción en la base vs acceso a la biblioteca</div><div class="tw" style="max-height:420px"><table id="t-rb"></table></div></div>
+      <div class="card"><h3>Con acceso y sin venta registrada</h3><div class="sub">Inscritos en un curso sin venta en el dashboard (pruebas, regalos o ventas que faltan registrar)</div><div class="tw" style="max-height:420px"><table id="t-orph"></table></div></div>
+    </div>
+  </section>
+
   <!-- CLIENTES -->
   <section id="v-clientes" class="view">
     <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
@@ -314,7 +329,7 @@ tr.tot td{font-weight:800;color:var(--neon);border-top:1px solid var(--border-2)
 const CFG = window.DASH_CONFIG;
 const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 const sb = LIVE ? supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null;
-const TABLES = ["funnels","products","closers","contacts","events","appointments","sales","installments","payments","ad_spend","payout_rules","tools"];
+const TABLES = ["funnels","products","closers","contacts","events","appointments","sales","installments","payments","ad_spend","payout_rules","tools","contracts","course_access","call_reviews"];
 let D = {}, ROLE = "admin", charts = {};
 
 async function fetchAll(t){
@@ -338,6 +353,7 @@ async function load(){
 async function reload(){ await load(); render(); }
 
 // índices y derivados
+let contrByC={}, accByC={}, revByC={};
 let C, P, PR, CL, F, salesById, paysBySale, instBySale, apptsByC, evByC, salesByC;
 function index(){
   C=Object.fromEntries(D.contacts.map(c=>[c.id,c])); P=D.products; PR=Object.fromEntries(P.map(p=>[p.id,p]));
@@ -346,6 +362,10 @@ function index(){
   paysBySale=group(D.payments.filter(p=>p.sale_id),p=>p.sale_id);
   instBySale=group(D.installments,i=>i.sale_id);
   apptsByC=group(D.appointments,a=>a.contact_id); evByC=group(D.events,e=>e.contact_id); salesByC=group(D.sales,s=>s.contact_id);
+  ["contracts","course_access","call_reviews"].forEach(t=>D[t]=D[t]||[]);
+  const byGid=Object.fromEntries(D.contacts.filter(c=>c.ghl_contact_id).map(c=>[c.ghl_contact_id,c.id]));
+  D.course_access.forEach(a=>a.contact_id??=byGid[a.ghl_contact_id]); D.call_reviews.forEach(r=>r.contact_id=byGid[r.ghl_contact_id]||null);
+  contrByC=group(D.contracts,k=>k.contact_id); accByC=group(D.course_access.filter(a=>a.contact_id),a=>a.contact_id); revByC=group(D.call_reviews.filter(r=>r.contact_id),r=>r.contact_id);
   // Parte de cada pago que cae en la 1ª cuota (base de Closers y LLC). Sin venta o suscripción: cuenta entero.
   D.payments.forEach(p=>{p._b1=+p.monto_bruto; p._f1=+p.fee;});
   D.sales.forEach(s=>{
@@ -490,7 +510,7 @@ function render(){
   document.querySelectorAll(".live-only").forEach(e=>e.classList.toggle("hidden",!LIVE));
   $("mode").textContent = LIVE ? `en vivo · ${ROLE}` : "vista previa · datos reales, contacto enmascarado";
   const x=ctx(), m=metrics(x);
-  renderResumen(x,m); renderFunnel(x); renderCash(x,m); renderClosers(x); renderProductos(x); renderClientes();
+  renderResumen(x,m); renderFunnel(x); renderCash(x,m); renderClosers(x); renderProductos(x); renderAcceso(); renderClientes();
 }
 
 function renderResumen(x,m){
@@ -676,8 +696,8 @@ function renderClosers(x){
     const cob=sum(s,z=>z._bruto); const pctc=CL[id]?.comision_pct??0;
     return {id,n:uniq(a.map(z=>z.contact_id)).length,asis:asis.length,ns:ns.length,seg:a.filter(z=>z.resultado==="seguimiento").length,v:s.length,contr:sum(s,"valor_total"),cob,saldo:sum(s,z=>z._saldo),com:sum(s,z=>z._b1)*pctc/100,pctc};
   }).sort((a,b)=>b.cob-a.cob);
-  $("t-closers").innerHTML=`<tr><th>Closer</th><th class="num">Leads agendados</th><th class="num">Asistieron</th><th class="num">No-show</th><th class="num">Show</th><th class="num">Seguimiento</th><th class="num">Ventas</th><th class="num">Cierre</th><th class="num">Contratado</th><th class="num">Cobrado</th><th class="num">Por cobrar</th>${ROLE==="admin"?'<th class="num">Comisión (1ª cuota)</th>':''}</tr>`+
-    rows.map(r=>`<tr><td>${esc(CL[r.id]?.nombre||"Sin asignar")}</td><td class="num">${r.n}</td><td class="num">${r.asis}</td><td class="num">${r.ns}</td><td class="num">${pct(r.asis,r.asis+r.ns)}</td><td class="num">${r.seg}</td><td class="num">${r.v}</td><td class="num">${pct(r.v,r.asis)}</td><td class="num">${usd(r.contr)}</td><td class="num">${usd(r.cob)}</td><td class="num">${usd(r.saldo)}</td>${ROLE==="admin"?`<td class="num">${usd(r.com,2)} <span class="muted">(${r.pctc}%)</span></td>`:''}</tr>`).join("");
+  $("t-closers").innerHTML=`<tr><th>Closer</th><th class="num">Leads agendados</th><th class="num">Asistieron</th><th class="num">No-show</th><th class="num">Show</th><th class="num">Seguimiento</th><th class="num">Ventas</th><th class="num">Cierre</th><th class="num">Contratado</th><th class="num">Cobrado</th><th class="num">Por cobrar</th><th class="num" title="Promedio del análisis IA de sus llamadas (form de la closer)">Score IA</th>${ROLE==="admin"?'<th class="num">Comisión (1ª cuota)</th>':''}</tr>`+
+    rows.map(r=>`<tr><td>${esc(CL[r.id]?.nombre||"Sin asignar")}</td><td class="num">${r.n}</td><td class="num">${r.asis}</td><td class="num">${r.ns}</td><td class="num">${pct(r.asis,r.asis+r.ns)}</td><td class="num">${r.seg}</td><td class="num">${r.v}</td><td class="num">${pct(r.v,r.asis)}</td><td class="num">${usd(r.contr)}</td><td class="num">${usd(r.cob)}</td><td class="num">${usd(r.saldo)}</td><td class="num">${(()=>{const nm=(CL[r.id]?.nombre||"").toLowerCase().split(" ")[0]; const rv=D.call_reviews.filter(z=>nm&&String(z.closer||"").toLowerCase().includes(nm)&&z.calificacion!=null&&x.inR(z.fecha)); return rv.length?(sum(rv,"calificacion")/rv.length).toFixed(1)+`<span class="muted">/10 · ${rv.length}</span>`:"—";})()}</td>${ROLE==="admin"?`<td class="num">${usd(r.com,2)} <span class="muted">(${r.pctc}%)</span></td>`:''}</tr>`).join("");
   // cabecera: KPIs generales + MVP + ranking por facturación
   const real=rows.filter(r=>r.id!=="sin_asignar");
   const T={n:sum(rows,"n"),asis:sum(rows,"asis"),ns:sum(rows,"ns"),v:sum(rows,"v"),contr:sum(rows,"contr"),cob:sum(rows,"cob")};
@@ -733,6 +753,73 @@ function renderProductos(x){
     all.map(s=>`<tr class="click" onclick="journey('${s.contact_id}')"><td>${fdate(s.fecha_venta)}</td><td>${esc(C[s.contact_id]?.nombre)}</td><td>${esc(PR[s.product_id]?.nombre)}</td><td>1</td><td>${esc(s.modalidad.replace("_"," "))}</td><td class="num">${usd(s.valor_total)}</td><td class="num">${usd(s._bruto)}</td><td class="num">${usd(s._saldo)}</td><td>${esc(CL[s.closer_id]?.nombre||"—")}</td><td>${pill(s._estado)}</td></tr>`).join("");
 }
 
+// ---------------------------------------------------------------- CLIENTES, CONTRATOS Y ACCESOS
+const CURSO_DE={"ruta90":"Ruta 90","ruta-black-mensual":"Ruta Black","ruta-black-anual":"Ruta Black"};
+const accesoDe=(id,curso)=>(accByC[id]||[]).find(a=>a.producto===curso);
+const CEST={firmado:["var(--good)","Firmado"],enviado:["var(--warn)","Enviado · sin firma"],anulado:["var(--muted)","Anulado"]};
+function contratoPill(id){
+  const k=(contrByC[id]||[]).filter(c=>c.estado!=="anulado").sort((a,b)=>String(b.fecha_envio).localeCompare(String(a.fecha_envio)))[0];
+  if(!k) return `<span class="pill"><i style="background:var(--crit)"></i>Sin contrato</span>`;
+  const [c,l]=CEST[k.estado]; return `<span class="pill" title="${esc(k.medio||"")} · ${fdate(k.fecha_envio)}"><i style="background:${c}"></i>${l}</span>`+(k.url?` <a href="${esc(k.url)}" target="_blank" rel="noopener" style="color:var(--neon);font-size:.75rem">ver</a>`:"");
+}
+const accPill=a=>!D.course_access.length?`<span class="pill"><i style="background:var(--muted)"></i>Sin sincronizar</span>`:a?(a.activo?`<span class="pill" title="desde ${fdate(a.desde)}"><i style="background:var(--good)"></i>Con acceso</span>`:`<span class="pill" title="quitado ${fdate(a.hasta)}"><i style="background:var(--muted)"></i>Acceso quitado</span>`):`<span class="pill"><i style="background:var(--crit)"></i>Sin acceso</span>`;
+function renderAcceso(){
+  const sync=D.course_access.reduce((m,a)=>a.visto_at>m?a.visto_at:m,"");
+  const ht=D.sales.filter(s=>isHT(s)&&!["cancelada","reembolsada"].includes(s.estado));
+  const rows=ht.map(s=>{const a=accesoDe(s.contact_id,"Ruta 90"); const k=(contrByC[s.contact_id]||[]).filter(c=>c.estado!=="anulado");
+    const al=[]; if(!k.length) al.push("Sin contrato"); else if(!k.some(c=>c.estado==="firmado")) al.push("Contrato sin firmar");
+    if(D.course_access.length&&s._bruto>0&&!a?.activo) al.push("Pagó y no tiene acceso"); if(a?.activo&&s._estado==="vencido") al.push("Acceso con pago vencido");
+    return {s,a,k,al};}).sort((x,y)=>y.al.length-x.al.length||String(y.s.fecha_venta).localeCompare(String(x.s.fecha_venta)));
+  const f=$("acc-f").value;
+  const vis=rows.filter(r=>!f||(f==="alerta"&&r.al.length)||(f==="sin_contrato"&&!r.k.length)||(f==="sin_acceso"&&r.al.includes("Pagó y no tiene acceso"))||(f==="vencido"&&r.al.includes("Acceso con pago vencido")));
+  const firm=rows.filter(r=>r.k.some(c=>c.estado==="firmado")).length;
+  $("kpi-acc").innerHTML=[
+    kpi("Clientes high-ticket",fmt(rows.length),`${fmt(rows.filter(r=>r.a?.activo).length)} con acceso a Ruta 90`,"hero"),
+    kpi("Pagaron y sin acceso",fmt(rows.filter(r=>r.al.includes("Pagó y no tiene acceso")).length),"dar acceso en GHL"),
+    kpi("Contratos firmados",`${fmt(firm)} / ${fmt(rows.length)}`,`${fmt(rows.filter(r=>!r.k.length).length)} sin contrato registrado`),
+    kpi("Acceso con pago vencido",fmt(rows.filter(r=>r.al.includes("Acceso con pago vencido")).length),sync?`accesos al ${fdt(sync)}`:"accesos aún sin sincronizar"),
+  ].join("");
+  $("t-acc").innerHTML=`<tr><th>Cliente</th><th>Venta</th><th>Closer</th><th class="num">Valor</th><th class="num">Saldo</th><th>Cobro</th><th>Contrato</th><th>Acceso Ruta 90</th><th>Alertas</th><th></th></tr>`+
+    (vis.map(({s,a,al})=>`<tr><td><a href="#" onclick="journey('${s.contact_id}');return false" style="color:var(--text);font-weight:700">${esc(C[s.contact_id]?.nombre||"—")}</a></td><td>${fdate(s.fecha_venta)}<div class="muted" style="font-size:.72rem">${esc(s.modalidad.replace("_"," "))}</div></td><td>${esc(CL[s.closer_id]?.nombre||"—")}</td><td class="num">${usd(s.valor_total)}</td><td class="num">${usd(s._saldo)}</td><td>${pill(s._estado)}</td><td>${contratoPill(s.contact_id)}</td><td>${accPill(a)}</td><td style="font-size:.75rem;color:${al.length?"#ff8a83":"var(--muted)"}">${al.join(" · ")||"OK"}</td><td>${ROLE==="admin"?`<button class="btn" style="padding:3px 9px;font-size:.72rem" onclick="openContract('${s.contact_id}','${s.id}')">Contrato</button>`:""}</td></tr>`).join("")||`<tr><td colspan="10" class="muted">Sin clientes para este filtro.</td></tr>`);
+  // Ruta Black
+  const rb=D.sales.filter(s=>PR[s.product_id]?.tipo==="membresia"); const rbIds=new Set(rb.map(s=>s.contact_id));
+  $("t-rb").innerHTML=`<tr><th>Miembro</th><th>Desde</th><th>Suscripción</th><th>Acceso biblioteca</th></tr>`+
+    rb.sort((a,b)=>String(b.fecha_venta).localeCompare(String(a.fecha_venta))).map(s=>{const a=accesoDe(s.contact_id,"Ruta Black"); const bad=D.course_access.length&&(s.estado==="activa")!==!!a?.activo;
+      return `<tr class="click" onclick="journey('${s.contact_id}')"><td>${esc(C[s.contact_id]?.nombre||"—")}</td><td>${fdate(s.fecha_venta)}</td><td>${s.estado==="activa"?pill("suscripcion"):pill("cancelada")}</td><td>${accPill(a)}${bad?' <span style="color:#ff8a83;font-size:.72rem">no coincide</span>':""}</td></tr>`;}).join("");
+  // accesos sin venta
+  const orph=D.course_access.filter(a=>a.activo&&!(a.contact_id&&(salesByC[a.contact_id]||[]).some(s=>CURSO_DE[s.product_id]===a.producto)));
+  $("t-orph").innerHTML=`<tr><th>Contacto</th><th>Curso</th><th>Desde</th></tr>`+(orph.map(a=>`<tr${a.contact_id?` class="click" onclick="journey('${a.contact_id}')"`:""}><td>${esc(C[a.contact_id]?.nombre||"Contacto GHL "+a.ghl_contact_id.slice(0,6)+"… (no está en la base)")}</td><td>${esc(a.producto)}</td><td>${fdate(a.desde)}</td></tr>`).join("")||`<tr><td colspan="3" class="muted">Ninguno.</td></tr>`);
+}
+function openContract(cid,saleId,kid){
+  const k=kid?D.contracts.find(z=>z.id===kid):null; const ss=salesByC[cid]||[]; const prev=(contrByC[cid]||[]);
+  $("modal-body").innerHTML=`<h2>${k?"Editar":"Registrar"} contrato</h2><p class="muted" style="font-size:.82rem;margin-bottom:14px">${esc(C[cid]?.nombre||"")} · registra cada contrato que le entregas al cliente y su estado de firma.</p>
+   ${prev.length&&!k?`<div class="note" style="margin:-6px 0 12px">Ya registrados: ${prev.map(p=>`<a href="#" style="color:var(--neon)" onclick="openContract('${cid}','','${p.id}');return false">${fdate(p.fecha_envio)} · ${CEST[p.estado][1]}</a>`).join(" · ")}</div>`:""}
+   <div class="form"><label style="grid-column:1/-1">Venta<select id="k-s" class="sel"><option value="">— sin venta —</option>${ss.map(s=>`<option value="${s.id}" ${(k?.sale_id||saleId)===s.id?"selected":""}>${esc(PR[s.product_id]?.nombre)} · ${fdate(s.fecha_venta)} · ${usd(s.valor_total)}</option>`).join("")}</select></label>
+   <label>Fecha de entrega<input id="k-f" class="sel" type="date" value="${k?.fecha_envio||today()}"></label>
+   <label>Medio<select id="k-m" class="sel">${["Email","WhatsApp","Firma electrónica","En persona","Otro"].map(o=>`<option ${k?.medio===o?"selected":""}>${o}</option>`).join("")}</select></label>
+   <label>Estado<select id="k-e" class="sel">${["enviado","firmado","anulado"].map(o=>`<option value="${o}" ${k?.estado===o?"selected":""}>${CEST[o][1]}</option>`).join("")}</select></label>
+   <label>Fecha de firma<input id="k-ff" class="sel" type="date" value="${k?.fecha_firma||""}"></label>
+   <label style="grid-column:1/-1">Link del contrato (PDF / firmado)<input id="k-u" class="sel" value="${esc(k?.url||"")}" placeholder="https://…"></label>
+   <label style="grid-column:1/-1">Notas<input id="k-n" class="sel" value="${esc(k?.notas||"")}"></label></div>
+   <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" onclick="saveContract('${cid}','${k?.id||""}')">Guardar</button></div>`;
+  $("modal").classList.add("on");
+}
+async function saveContract(cid,kid){
+  const est=$("k-e").value; const row={contact_id:cid,sale_id:$("k-s").value||null,producto:PR[salesById[$("k-s").value]?.product_id]?.nombre||null,fecha_envio:$("k-f").value,medio:$("k-m").value,estado:est,
+    fecha_firma:$("k-ff").value||(est==="firmado"?today():null),url:$("k-u").value.trim()||null,notas:$("k-n").value.trim()||null};
+  if(row.url&&!/^https?:\/\//i.test(row.url)) return alert("El link debe empezar con https://");
+  if(LIVE){ const q=kid?sb.from("contracts").update(row).eq("id",kid):sb.from("contracts").insert(row); const {error}=await q; if(error) return alert(error.message); await load(); }
+  else { if(kid) Object.assign(D.contracts.find(z=>z.id===kid),row); else D.contracts.push({...row,id:crypto.randomUUID()}); index(); }
+  closeModal(); render();
+}
+async function syncGHL(){
+  const b=$("btn-sync"); b.disabled=true; b.textContent="Sincronizando…";
+  try{ const r=await fetch(CFG.SUPABASE_URL+"/functions/v1/ghl-sync?days=7",{method:"POST",headers:{apikey:CFG.SUPABASE_ANON_KEY,"content-type":"application/json"},body:"{}"});
+    const j=await r.json(); if(!j.ok) alert("No se pudo sincronizar: "+(j.error||r.status)); await load(); render(); }
+  catch(e){ alert("No se pudo sincronizar: "+e.message); }
+  b.disabled=false; b.textContent="⟳ Sincronizar Stripe";
+}
+
 // ---------------------------------------------------------------- LEADS & JOURNEY
 function stageOf(id){
   if((salesByC[id]||[]).some(isHT)) return ["compro","Compró","var(--good)"];
@@ -771,6 +858,14 @@ function journey(id){
     <div class="grid c2"><div><div class="sec" style="margin-top:0">Recorrido</div><div class="tl">${ev.map(e=>`<div class="it" style="--dot:${EVC[e.tipo]||"var(--muted)"}"><div class="t">${fdt(e.occurred_at)}</div><div class="h">${EVL[e.tipo]||esc(e.tipo)}</div><div class="muted" style="font-size:.78rem">${esc(det(e))}</div></div>`).join("")||'<div class="muted">Sin eventos</div>'}</div></div>
     <div>${ap.length?`<div class="sec" style="margin-top:0">Llamadas</div>${ap.map(a=>`<div class="card" style="padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between"><b>${fdt(a.scheduled_at)}</b><span class="pill">${esc(a.estado)}${a.resultado?" · "+esc(a.resultado):""}</span></div><div class="muted" style="font-size:.78rem">${esc(CL[a.closer_id]?.nombre||"sin closer")} · ${esc(a.inversion_declarada||"")}</div>${a.notas?`<div style="font-size:.8rem;margin-top:6px;color:var(--text-2)">${esc(a.notas)}</div>`:""}</div>`).join("")}`:""}
     ${ss.length?`<div class="sec">Compras y pagos</div>${ss.map(s=>`<div class="card" style="padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between"><b>${esc(PR[s.product_id]?.nombre)}</b>${pill(s._estado)}</div><div class="muted" style="font-size:.78rem">${fdate(s.fecha_venta)} · ${esc(s.modalidad.replace("_"," "))} · valor ${usd(s.valor_total)} · saldo ${usd(s._saldo)}${s._next?.vence?" · próxima "+fdate(s._next.vence):""}</div>${(paysBySale[s.id]||[]).map(p=>`<div style="font-size:.8rem;margin-top:4px">• ${fdate(p.fecha)} — ${usd(p.monto_bruto,2)} · ${METODO[metOf(p)]} ${p.estado!=="pagado"?pill(p.estado):""}</div>`).join("")}</div>`).join("")}`:""}
+    ${(revByC[id]||[]).length?`<div class="sec">Form de la closer + análisis IA</div>${(revByC[id]||[]).slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).map(r=>`<div class="card" style="padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(r.resultado||"—")}</b><span class="muted" style="font-size:.75rem">${fdt(r.fecha)} · ${esc(r.closer||"")}</span></div>
+      <div style="font-size:.8rem;margin-top:6px">${r.calificacion!=null?`Score lead <b style="color:var(--neon)">${r.calificacion}/10</b> · `:""}${r.termometro!=null?`Termómetro <b>${r.termometro}%</b> · `:""}${r.monto?"Valor "+esc(r.monto)+" · ":""}${r.plazo?esc(r.plazo)+" · ":""}${r.medio_pago?esc(r.medio_pago):""}</div>
+      ${r.justificacion?`<div class="muted" style="font-size:.78rem;margin-top:6px">${esc(r.justificacion)}</div>`:""}
+      ${/^https?:\/\//.test(r.grabacion||"")?`<a href="${esc(r.grabacion)}" target="_blank" rel="noopener" style="color:var(--neon);font-size:.78rem">▶ Grabación</a>`:""}
+      ${r.analisis_ia?`<details style="margin-top:6px"><summary style="cursor:pointer;font-size:.78rem;color:var(--neon)">Análisis IA</summary><div style="white-space:pre-wrap;font-size:.78rem;margin-top:6px;color:var(--text-2)">${esc(r.analisis_ia)}</div></details>`:""}</div>`).join("")}`:""}
+    <div class="sec">Contrato y accesos</div><div class="card" style="padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div>${contratoPill(id)}</div>${ROLE==="admin"?`<button class="btn" style="padding:3px 9px;font-size:.72rem" onclick="openContract('${id}','')">+ Contrato</button>`:""}</div>
+      ${(contrByC[id]||[]).map(k=>`<div style="font-size:.78rem;margin-top:6px">• ${fdate(k.fecha_envio)} · ${esc(k.medio||"")} · ${CEST[k.estado][1]}${k.fecha_firma?" el "+fdate(k.fecha_firma):""}${ROLE==="admin"?` <a href="#" style="color:var(--neon)" onclick="openContract('${id}','','${k.id}');return false">editar</a>`:""}</div>`).join("")}
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><span class="muted" style="font-size:.75rem">Ruta 90</span>${accPill(accesoDe(id,"Ruta 90"))}<span class="muted" style="font-size:.75rem">Ruta Black</span>${accPill(accesoDe(id,"Ruta Black"))}</div></div>
     ${Object.keys(perfil).length?`<div class="sec">Perfil</div><table>${flat(perfil).map(([k,v])=>`<tr><td class="muted" style="width:40%">${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</table>`:""}</div></div>`;
   $("modal").classList.add("on");
 }
