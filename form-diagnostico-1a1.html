@@ -1083,6 +1083,27 @@
         </div>
       </div>
 
+      <!-- ÚLTIMO PASO: AGENDA DE LA SESIÓN 1 CON MERCEDES (calendario GHL embebido) -->
+      <div id="booking-block" class="rounded-2xl p-5 sm:p-6 bg-gradient-to-br from-gold/10 via-surface to-canvas border border-gold/50 mb-6 scroll-mt-6">
+        <span class="text-xs font-bold uppercase tracking-widest text-gold flex items-center gap-1.5">
+          <i data-lucide="calendar-check" class="w-4 h-4"></i>
+          Último paso · Agenda tu Sesión 1
+        </span>
+        <h3 class="text-xl sm:text-2xl font-extrabold text-ivory mt-1 mb-1">
+          Elige el día y la hora de tu sesión con Mercedes
+        </h3>
+        <p class="text-sm text-ivory/75 mb-4">
+          Tus datos ya están cargados. Selecciona un horario disponible y confirma. La sesión es por videollamada y te llega el enlace por correo y WhatsApp.
+        </p>
+        <div class="rounded-xl overflow-hidden bg-white">
+          <iframe id="booking-iframe" src="about:blank" title="Agenda tu Sesión 1 con Mercedes Ríos"
+            style="width:100%;border:none;overflow:hidden;min-height:680px;" scrolling="no"></iframe>
+        </div>
+        <p class="text-[11px] text-ivory/50 mt-3">
+          Los horarios aparecen en tu zona horaria. Si no ves un horario que te funcione, escríbenos por WhatsApp con el botón de abajo.
+        </p>
+      </div>
+
       <div class="rounded-2xl p-5 sm:p-6 bg-gradient-to-br from-deepGreen/30 via-surface to-canvas border border-neon/40 mb-6">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <span class="text-xs font-bold uppercase tracking-widest text-gold flex items-center gap-1.5">
@@ -1155,9 +1176,9 @@
 
       <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
         <a id="btn-whatsapp-confirm" href="#" target="_blank" rel="noopener noreferrer"
-          class="btn-primary-cta w-full sm:w-auto px-7 py-3.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2">
+          class="btn-secondary-neon w-full sm:w-auto px-6 py-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2">
           <i data-lucide="message-circle" class="w-4 h-4"></i>
-          Confirmar por WhatsApp que completé mi Diagnóstico
+          ¿Problemas para agendar? Escríbenos por WhatsApp
         </a>
         <button type="button" onclick="resetFormForNewClient()"
           class="btn-secondary-neon w-full sm:w-auto px-5 py-3.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2">
@@ -1185,6 +1206,14 @@
     const MAKE_BACKUP_WEBHOOK = "https://hook.us2.make.com/l5a1jgewhykugo81lm47gd0w2is6rtpf";
     const STORAGE_KEY_SUBMISSIONS = "mr_ruta90_local_submissions";
     const MERCEDES_TEAM_WHATSAPP = "573160950218";
+
+    // Calendario GHL "Sesión 1 a 1 · Onboarding Ruta 90 (Mercedes Ríos)"
+    const ONBOARDING_CALENDAR_ID = "f5YwQ6uz56XfOZVro4Ai";
+    const GHL_BOOKING_BASE = "https://api.leadconnectorhq.com/widget/booking/";
+    const GHL_EMBED_SCRIPT = "https://link.msgsndr.com/js/form_embed.js";
+    // Inbound Webhook del workflow "ONB-1 · Diagnóstico 1a1 recibido" en GHL.
+    // Pegar aquí la URL que genera el trigger. Vacío = no se envía (Sheets y Make siguen igual).
+    const GHL_WEBHOOK_URL = "";
 
     let currentStep = 1;
     const totalSteps = 6;
@@ -1693,6 +1722,18 @@
         } catch (e) {}
       }
 
+      // 3b. CANAL GHL: crea/actualiza el contacto y dispara el workflow de onboarding
+      if (GHL_WEBHOOK_URL) {
+        try {
+          fetch(GHL_WEBHOOK_URL, {
+            method: "POST",
+            keepalive: true,
+            headers: { "Content-Type": "application/json" },
+            body: jsonString
+          }).catch(() => {});
+        } catch (e) {}
+      }
+
       // 4. Mostrar pantalla de éxito inmediatamente
       renderSuccessScreen(data, sentToSheets);
       submitBtn.disabled = false;
@@ -1748,8 +1789,44 @@
       const waUrl = `https://wa.me/${MERCEDES_TEAM_WHATSAPP}?text=${encodeURIComponent(mensajeWA)}`;
       document.getElementById("btn-whatsapp-confirm").href = waUrl;
 
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      loadOnboardingCalendar(data);
       lucide.createIcons();
+      setTimeout(() => {
+        const block = document.getElementById("booking-block");
+        if (block) block.scrollIntoView({ behavior: "smooth", block: "start" });
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+      }, 150);
+    }
+
+    // Arma la URL del widget de reserva con nombre, correo y teléfono precargados
+    function buildBookingUrl(data) {
+      const partes = (data.nombreCompleto || "").trim().split(/\s+/).filter(Boolean);
+      const params = new URLSearchParams();
+      if (partes.length) params.set("first_name", partes[0]);
+      if (partes.length > 1) params.set("last_name", partes.slice(1).join(" "));
+      if (data.correoElectronico) params.set("email", data.correoElectronico.trim());
+      const tel = (data.telefonoWhatsapp || "").replace(/[^\d+]/g, "");
+      if (tel) params.set("phone", tel);
+      const qs = params.toString();
+      return GHL_BOOKING_BASE + ONBOARDING_CALENDAR_ID + (qs ? "?" + qs : "");
+    }
+
+    function loadOnboardingCalendar(data) {
+      const block = document.getElementById("booking-block");
+      const iframe = block ? block.querySelector("iframe") : null;
+      if (!block || !iframe) return;
+      if (!ONBOARDING_CALENDAR_ID) { block.classList.add("hidden"); return; }
+
+      // form_embed.js de GHL ajusta la altura de iframes cuyo id es <calendarId>_<timestamp>
+      iframe.id = `${ONBOARDING_CALENDAR_ID}_${Date.now()}`;
+      iframe.src = buildBookingUrl(data);
+
+      if (!document.querySelector(`script[src="${GHL_EMBED_SCRIPT}"]`)) {
+        const s = document.createElement("script");
+        s.src = GHL_EMBED_SCRIPT;
+        s.type = "text/javascript";
+        document.body.appendChild(s);
+      }
     }
 
     function resetFormForNewClient() {
