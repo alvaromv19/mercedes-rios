@@ -176,7 +176,7 @@ tr.tot td{font-weight:800;color:var(--neon);border-top:1px solid var(--border-2)
     <div class="filters">
       <select id="f-funnel" class="sel" onchange="render()"></select>
       <select id="f-src" class="sel" onchange="render()"></select>
-      <select id="f-met" class="sel" onchange="render()" title="Método de cobro"><option value="all">Todos los métodos</option><option value="stripe">Stripe</option><option value="zelle">Zelle</option><option value="transferencia">Transferencia</option><option value="paypal">PayPal</option><option value="efectivo">Efectivo</option><option value="otro">Otro</option><option value="sin_dato">Sin dato</option></select>
+      <select id="f-met" class="sel" onchange="render()" title="Método de cobro"><option value="all">Todos los métodos</option><option value="stripe">Stripe</option><option value="tarjeta_sin_stripe">Tarjeta sin cargo en Stripe</option><option value="zelle">Zelle</option><option value="transferencia">Transferencia</option><option value="paypal">PayPal</option><option value="efectivo">Efectivo</option><option value="otro">Otro</option><option value="sin_dato">Sin dato</option></select>
       <select id="f-range" class="sel" onchange="onRange()">
         <option value="all">Todo el histórico</option><option value="7">Últimos 7 días</option>
         <option value="30">Últimos 30 días</option><option value="month">Este mes</option>
@@ -416,11 +416,12 @@ const SRC_ALIAS={ig:"instagram",insta:"instagram",manychat:"instagram",facebook:
 const srcOf=c=>{const v=(c?.first_source||"").toLowerCase().trim(); return v?(SRC_ALIAS[v]||v):"instagram";};
 const isHT=s=>PR[s.product_id]?.tipo!=="membresia";
 // Método de cobro normalizado. Todo cobro con tarjeta/link de pago es Stripe.
-const METODO={stripe:"Stripe",zelle:"Zelle",transferencia:"Transferencia",paypal:"PayPal",efectivo:"Efectivo",otro:"Otro",sin_dato:"Sin dato"};
-const metOf=p=>{const v=String(p?.metodo||"").toLowerCase(); if(p?.origen==="stripe"||/stripe|tarjeta|card|link/.test(v)) return "stripe";
+const METODO={stripe:"Stripe",zelle:"Zelle",transferencia:"Transferencia",paypal:"PayPal",efectivo:"Efectivo",otro:"Otro",sin_dato:"Sin dato",tarjeta_sin_stripe:"Tarjeta sin cargo en Stripe"};
+// Solo es "Stripe" lo que existe en Stripe (origen stripe, sincronizado). Tarjeta declarada en el form sin cargo en Stripe = sin confirmar.
+const metOf=p=>{const v=String(p?.metodo||"").toLowerCase(); if(p?.origen==="stripe") return "stripe"; if(/stripe|tarjeta|card|link/.test(v)) return p?.origen==="backfill"?"stripe":"tarjeta_sin_stripe";
   if(/zelle/.test(v)) return "zelle"; if(/transfer|dep[oó]sito|banc/.test(v)) return "transferencia"; if(/paypal/.test(v)) return "paypal"; if(/efectivo|cash/.test(v)) return "efectivo"; return v?"otro":"sin_dato";};
 const ORIGEN={stripe:"Stripe (automático)",ghl:"Form de la closer",manual:"Registro manual",backfill:"Histórico"};
-const metPill=p=>{const k=metOf(p); return `<span class="pill"><i style="background:${k==="stripe"?"#8b7cff":k==="zelle"?"var(--s2)":"var(--s3)"}"></i>${METODO[k]}</span>`;};
+const metPill=p=>{const k=metOf(p); return `<span class="pill"><i style="background:${k==="stripe"?"#8b7cff":k==="tarjeta_sin_stripe"?"var(--crit)":k==="zelle"?"var(--s2)":"var(--s3)"}"></i>${METODO[k]}</span>`;};
 const ENTRY=new Set(["diag_iniciado","registro_webinar","form_evaluacion","cita_agendada"]);
 const STATUS={pagado:["var(--good)","Pagado"],pendiente:["var(--warn)","Pendiente"],vencido:["var(--crit)","Vencido"],suscripcion:["var(--s1)","Suscripción"],cancelada:["var(--muted)","Cancelada"],reembolsada:["var(--muted)","Reembolsada"]};
 const pill=(st)=>{const [c,l]=STATUS[st]||["var(--muted)",st]; return `<span class="pill"><i style="background:${c}"></i>${l}</span>`;};
@@ -641,7 +642,9 @@ function renderCash(x,m){
   ].join("")+`<div class="card kpi hero" style="grid-column:1/-1"><div class="l">Cash collected del periodo seleccionado</div><div class="v">${usd(m.bruto,2)} <span class="muted" style="font-size:1rem;font-weight:600">bruto · ${usd(m.neto,2)} neto · ${feeTxt(m)}</span></div></div>`;
   // ventas creadas por Stripe sin form de la closer
   const sinForm=D.sales.filter(s=>String(s.external_id||"").startsWith("stripe:sale:")&&!s.closer_id&&s.modalidad!=="suscripcion"&&!["cancelada","reembolsada"].includes(s.estado));
-  $("warn-stripe").innerHTML=sinForm.length?`<div class="warnbox"><b>${sinForm.length} venta${sinForm.length>1?"s":""} cobrada${sinForm.length>1?"s":""} en Stripe sin form de la closer:</b> ${sinForm.map(s=>`<a href="#" onclick="journey('${s.contact_id}');return false" style="color:var(--neon)">${esc(C[s.contact_id]?.nombre)}</a> (${usd(s.valor_total)})`).join(", ")}. Ya cuentan en el cash; falta asignarles closer → que la closer llene el form "Resultado de llamada" o asígnala desde Supabase.</div>`:"";
+  const sinCargo=D.payments.filter(p=>p.estado==="pagado"&&metOf(p)==="tarjeta_sin_stripe");
+  const wCargo=sinCargo.length?`<div class="warnbox" style="border-left-color:var(--crit)"><b>${sinCargo.length} cobro${sinCargo.length>1?"s":""} con tarjeta declarado${sinCargo.length>1?"s":""} en el form que no existe${sinCargo.length>1?"n":""} en Stripe:</b> ${sinCargo.map(p=>`<a href="#" onclick="journey('${p.contact_id}');return false" style="color:var(--neon)">${esc(C[p.contact_id]?.nombre)}</a> ${usd(p.monto_bruto)} (${fdate(p.fecha)})`).join(", ")}. Si Stripe lo cobra después, se enlaza solo en la próxima sincronización; si se pagó por otro medio, corrige el método en el form o en Supabase.</div>`:"";
+  $("warn-stripe").innerHTML=wCargo+(sinForm.length?`<div class="warnbox"><b>${sinForm.length} venta${sinForm.length>1?"s":""} cobrada${sinForm.length>1?"s":""} en Stripe sin form de la closer:</b> ${sinForm.map(s=>`<a href="#" onclick="journey('${s.contact_id}');return false" style="color:var(--neon)">${esc(C[s.contact_id]?.nombre)}</a> (${usd(s.valor_total)})`).join(", ")}. Ya cuentan en el cash; falta asignarles closer → que la closer llene el form "Resultado de llamada" o asígnala desde Supabase.</div>`:"");
   // cobrado por método
   const pm=D.payments.filter(p=>p.estado==="pagado"&&x.inR(p.fecha)&&(fu==="all"||salesById[p.sale_id]?.funnel_id===fu)&&x.cOk(p.contact_id));
   const gm={}; pm.forEach(p=>{const k=metOf(p); (gm[k]??={n:0,b:0,f:0,est:false}); gm[k].n++; gm[k].b+=+p.monto_bruto; gm[k].f+=+p.fee; gm[k].est||=!!p.fee_estimado;});
