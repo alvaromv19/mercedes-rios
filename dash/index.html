@@ -418,7 +418,7 @@ const isHT=s=>PR[s.product_id]?.tipo!=="membresia";
 // Método de cobro normalizado. Todo cobro con tarjeta/link de pago es Stripe.
 const METODO={stripe:"Stripe",zelle:"Zelle",transferencia:"Transferencia",paypal:"PayPal",efectivo:"Efectivo",otro:"Otro",sin_dato:"Sin dato",tarjeta_sin_stripe:"Tarjeta sin cargo en Stripe"};
 // Solo es "Stripe" lo que existe en Stripe (origen stripe, sincronizado). Tarjeta declarada en el form sin cargo en Stripe = sin confirmar.
-const metOf=p=>{const v=String(p?.metodo||"").toLowerCase(); if(p?.origen==="stripe") return "stripe"; if(/stripe|tarjeta|card|link/.test(v)) return p?.origen==="backfill"?"stripe":"tarjeta_sin_stripe";
+const metOf=p=>{const v=String(p?.metodo||"").toLowerCase(); if(p?.origen==="stripe"||v==="stripe") return "stripe"; if(/stripe|tarjeta|card|link/.test(v)) return p?.origen==="backfill"?"stripe":"tarjeta_sin_stripe";
   if(/zelle/.test(v)) return "zelle"; if(/transfer|dep[oó]sito|banc/.test(v)) return "transferencia"; if(/paypal/.test(v)) return "paypal"; if(/efectivo|cash/.test(v)) return "efectivo"; return v?"otro":"sin_dato";};
 const ORIGEN={stripe:"Stripe (automático)",ghl:"Form de la closer",manual:"Registro manual",backfill:"Histórico"};
 const metPill=p=>{const k=metOf(p); return `<span class="pill"><i style="background:${k==="stripe"?"#8b7cff":k==="tarjeta_sin_stripe"?"var(--crit)":k==="zelle"?"var(--s2)":"var(--s3)"}"></i>${METODO[k]}</span>`;};
@@ -878,10 +878,10 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeModal(); });
 // ---------------------------------------------------------------- REGISTRO MANUAL (admin)
 function openPay(){
   const open=D.sales.filter(s=>s._saldo>0).sort((a,b)=>(C[a.contact_id]?.nombre||"").localeCompare(C[b.contact_id]?.nombre||""));
-  $("modal-body").innerHTML=`<h2>Registrar pago manual</h2><p class="muted" style="font-size:.82rem;margin-bottom:14px">Cuotas posteriores pagadas fuera de Stripe (Zelle, transferencia, PayPal, efectivo). Los cobros por Stripe entran solos: no los registres aquí. No repitas el cobro inicial que la closer ya cargó en el form.</p>
+  $("modal-body").innerHTML=`<h2>Registrar pago manual</h2><p class="muted" style="font-size:.82rem;margin-bottom:14px">Cuotas posteriores pagadas por Zelle, transferencia, PayPal, efectivo o con un link directo de Stripe creado fuera de GHL. Los cobros con links de Stripe de GHL entran solos: no los registres aquí. No repitas el cobro inicial que la closer ya cargó en el form.</p>
    <div class="form"><label style="grid-column:1/-1">Venta<select id="p-sale" class="sel">${open.map(s=>`<option value="${s.id}">${esc(C[s.contact_id]?.nombre)} — ${esc(PR[s.product_id]?.nombre)} · saldo ${usd(s._saldo)}</option>`).join("")}</select></label>
    <label>Monto (USD)<input id="p-monto" class="sel" type="number" step="0.01"></label><label>Fecha<input id="p-fecha" class="sel" type="date" value="${today()}"></label>
-   <label>Método<select id="p-met" class="sel"><option value="zelle">Zelle</option><option value="transferencia">Transferencia</option><option value="paypal">PayPal</option><option value="efectivo">Efectivo</option><option value="otro">Otro</option></select></label><label>Comisión/fee<input id="p-fee" class="sel" type="number" step="0.01" value="0"></label></div>
+   <label>Método<select id="p-met" class="sel"><option value="zelle">Zelle</option><option value="transferencia">Transferencia</option><option value="paypal">PayPal</option><option value="efectivo">Efectivo</option><option value="otro">Otro</option><option value="stripe">Stripe · link directo (fuera de GHL)</option></select></label><label>Comisión/fee<input id="p-fee" class="sel" type="number" step="0.01" value="0"></label></div>
    <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" onclick="savePay()">Guardar</button></div>`;
   $("modal").classList.add("on");
 }
@@ -904,7 +904,7 @@ function openSale(){
    <label>Modalidad<select id="v-m" class="sel"><option value="pago_unico">Pago único</option><option value="2_cuotas">2 cuotas</option><option value="3_cuotas">3 cuotas</option><option value="reserva">Reserva + pago restante</option></select></label>
    <label>Valor total (USD)<input id="v-t" class="sel" type="number" step="0.01"></label><label>1ª cuota (base closers/LLC)<input id="v-1" class="sel" type="number" step="0.01" placeholder="= total si es pago único"></label>
    <label>Cobrado hoy (USD)<input id="v-h" class="sel" type="number" step="0.01"></label>
-   <label>Método<select id="v-met" class="sel"><option value="zelle">Zelle</option><option value="transferencia">Transferencia</option><option value="paypal">PayPal</option><option value="efectivo">Efectivo</option><option value="otro">Otro</option></select></label>
+   <label>Método<select id="v-met" class="sel"><option value="zelle">Zelle</option><option value="transferencia">Transferencia</option><option value="paypal">PayPal</option><option value="efectivo">Efectivo</option><option value="otro">Otro</option><option value="stripe">Stripe · link directo (fuera de GHL)</option></select></label>
    <label>Comisión/fee del cobro<input id="v-fee" class="sel" type="number" step="0.01" value="0"></label></div>
    <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" onclick="saveSale()">Guardar</button></div>`;
   $("modal").classList.add("on");
