@@ -93,7 +93,7 @@ tr.tot td{font-weight:800;color:var(--neon);border-top:1px solid var(--border-2)
 .search{width:100%;max-width:420px}
 .modal-bg{position:fixed;inset:0;background:rgba(2,4,3,.78);backdrop-filter:blur(6px);display:none;z-index:50;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
 .modal-bg.on{display:flex}
-.modal{background:linear-gradient(180deg,#0f1912,#080c0a);border:1px solid var(--border-2);border-radius:18px;max-width:900px;width:100%;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px rgba(27,122,52,.15)}
+.modal{background:linear-gradient(180deg,#0f1912,#080c0a);border:1px solid var(--border-2);border-radius:18px;max-width:1120px;width:100%;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px rgba(27,122,52,.15)}
 .modal h2{font-size:1.2rem;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em;font-weight:900}
 .tl{border-left:2px solid var(--border-2);margin-left:6px;padding-left:16px}
 .tl .it{position:relative;margin:0 0 14px}.tl .it:before{content:'';position:absolute;left:-22px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--dot,var(--muted));box-shadow:0 0 8px var(--dot,transparent)}
@@ -153,6 +153,18 @@ tr.tot td{font-weight:800;color:var(--neon);border-top:1px solid var(--border-2)
 .lb-sh .bar{height:8px}
 .lb-amt{text-align:right}.lb-amt b{font-size:1.1rem;font-variant-numeric:tabular-nums}.lb-amt small{display:block;color:var(--muted);font-size:.7rem}
 
+.cp{display:grid;grid-template-columns:300px 1fr;gap:16px;margin-top:16px}
+.cp .box{border:1px solid var(--border);border-radius:12px;padding:16px;background:rgba(255,255,255,.02)}
+.cp .box h4{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;font-weight:900;margin-bottom:12px;color:var(--neon)}
+.cp .box.red{border-color:rgba(255,90,82,.35);background:rgba(196,40,40,.06)}.cp .box.red h4{color:#ff8a83}
+.cp .box.hl{border-color:var(--border-2);box-shadow:0 0 24px rgba(57,255,96,.08)}
+.cp .lbl{font-size:.64rem;text-transform:uppercase;letter-spacing:.1em;font-weight:800;color:var(--muted);margin:10px 0 4px}
+.cp .txt{font-size:.86rem;line-height:1.5;color:var(--text);white-space:pre-wrap}
+.cp .quote{border-left:2px solid var(--neon);padding:4px 0 4px 12px;font-style:italic;color:var(--text-2)}
+.cp .met{display:flex;gap:22px}.cp .met b{display:block;font-size:1.8rem;font-weight:900}
+.cp .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.st-pill{display:inline-flex;gap:6px;align-items:center;font-size:.72rem;font-weight:800;padding:3px 10px;border-radius:999px;border:1px solid var(--border)}
+@media(max-width:900px){.cp,.cp .two{grid-template-columns:1fr}}
 @media(max-width:900px){.cl-top{grid-template-columns:1fr}.lb-row{grid-template-columns:34px 40px 1fr 110px}.lb-sh{display:none}}
 @media(max-width:700px){main{padding:16px}.top-row,.tabs{padding-left:16px;padding-right:16px}.c2{grid-template-columns:1fr}
   .fv-row,.fv-gap{grid-template-columns:96px 1fr 70px;gap:8px}.fv-bar{font-size:.8rem}}
@@ -276,6 +288,12 @@ tr.tot td{font-weight:800;color:var(--neon);border-top:1px solid var(--border-2)
       <div class="card mvp" id="cl-mvp"></div>
       <div class="card"><div class="card-h"><div><h3>Ranking de closers</h3><div class="sub">Ordenado por facturación (contratado) del periodo · barra = participación en el total</div></div></div><div class="lb" id="cl-lb"></div></div>
     </div>
+    <div class="sec">Agenda y forms por closer</div>
+    <div class="card"><div class="card-h"><div><h3>Reporte de agenda</h3><div class="sub">Citas del calendario de evaluación asignadas a cada closer (hora de la cita dentro del periodo). "Sin form" = la cita ya pasó y la closer no llenó el form de resultado.</div></div></div>
+      <div class="tw"><table id="t-agenda"></table></div></div>
+    <div class="card" style="margin-top:14px"><div class="card-h"><div><h3>Llamadas</h3><div class="sub">Clic en una llamada para ver el form de la closer, el análisis IA y el contexto del lead</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="ll-cl" class="sel" onchange="renderLlamadas()"></select><select id="ll-st" class="sel" onchange="renderLlamadas()"><option value="">Todos los estados</option><option value="sin_form">Sin form (pendiente)</option><option value="proxima">Próximas</option><option value="venta">Venta</option><option value="seguimiento">Seguimiento</option><option value="perdido">Perdido / no calificó</option><option value="no_show">No-show</option><option value="reagendada">Reagendada</option><option value="cancelada">Cancelada</option></select></div></div>
+      <div class="tw" style="max-height:620px"><table id="t-llamadas"></table></div></div>
     <div class="sec">Detalle</div>
     <div class="card"><h3>Rendimiento por closer</h3><div class="sub">Llamadas con fecha en el periodo · ventas por fecha de venta</div><div class="tw"><table id="t-closers"></table></div></div>
     <div class="grid c2" style="margin-top:14px">
@@ -329,7 +347,7 @@ tr.tot td{font-weight:800;color:var(--neon);border-top:1px solid var(--border-2)
 const CFG = window.DASH_CONFIG;
 const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 const sb = LIVE ? supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null;
-const TABLES = ["funnels","products","closers","contacts","events","appointments","sales","installments","payments","ad_spend","payout_rules","tools","contracts","course_access","call_reviews"];
+const TABLES = ["funnels","products","closers","contacts","events","appointments","sales","installments","payments","ad_spend","payout_rules","tools","contracts","course_access","call_reviews","closer_forms"];
 let D = {}, ROLE = "admin", charts = {};
 
 async function fetchAll(t){
@@ -353,7 +371,7 @@ async function load(){
 async function reload(){ await load(); render(); }
 
 // índices y derivados
-let contrByC={}, accByC={}, revByC={};
+let contrByC={}, accByC={}, revByC={}, cfByAp={}, cfByC={};
 let C, P, PR, CL, F, salesById, paysBySale, instBySale, apptsByC, evByC, salesByC;
 function index(){
   C=Object.fromEntries(D.contacts.map(c=>[c.id,c])); P=D.products; PR=Object.fromEntries(P.map(p=>[p.id,p]));
@@ -362,7 +380,9 @@ function index(){
   paysBySale=group(D.payments.filter(p=>p.sale_id),p=>p.sale_id);
   instBySale=group(D.installments,i=>i.sale_id);
   apptsByC=group(D.appointments,a=>a.contact_id); evByC=group(D.events,e=>e.contact_id); salesByC=group(D.sales,s=>s.contact_id);
-  ["contracts","course_access","call_reviews"].forEach(t=>D[t]=D[t]||[]);
+  ["contracts","course_access","call_reviews","closer_forms"].forEach(t=>D[t]=D[t]||[]);
+  cfByAp=group(D.closer_forms.filter(f=>f.appointment_id),f=>f.appointment_id); cfByC=group(D.closer_forms.filter(f=>f.contact_id),f=>f.contact_id);
+  D.call_reviews.forEach(r=>{ if(typeof r.analisis_json==="string"){ try{ r.analisis_json=JSON.parse(r.analisis_json);}catch(e){ r.analisis_json=null; } } });
   const byGid=Object.fromEntries(D.contacts.filter(c=>c.ghl_contact_id).map(c=>[c.ghl_contact_id,c.id]));
   D.course_access.forEach(a=>a.contact_id??=byGid[a.ghl_contact_id]); D.call_reviews.forEach(r=>r.contact_id=byGid[r.ghl_contact_id]||null);
   contrByC=group(D.contracts,k=>k.contact_id); accByC=group(D.course_access.filter(a=>a.contact_id),a=>a.contact_id); revByC=group(D.call_reviews.filter(r=>r.contact_id),r=>r.contact_id);
@@ -690,6 +710,7 @@ function renderCash(x,m){
 
 // ---------------------------------------------------------------- CLOSERS
 function renderClosers(x){
+  renderAgenda(x);
   const ap=D.appointments.filter(a=>x.inR(a.scheduled_at||a.booked_at)&&x.fOk(a.funnel_id)&&x.cOk(a.contact_id));
   const ss=D.sales.filter(s=>isHT(s)&&x.inR(s.fecha_venta)&&x.fOk(s.funnel_id)&&x.cOk(s.contact_id)&&!["cancelada","reembolsada"].includes(s.estado));
   const ids=uniq([...ap.map(a=>a.closer_id||"sin_asignar"),...ss.map(s=>s.closer_id||"sin_asignar")]);
@@ -754,6 +775,88 @@ function renderProductos(x){
   const all=ss.slice().sort((a,b)=>b.fecha_venta.localeCompare(a.fecha_venta));
   $("t-saleslist").innerHTML=`<tr><th>Fecha</th><th>Cliente</th><th>Producto</th><th>Cant.</th><th>Modalidad</th><th class="num">Valor</th><th class="num">Cobrado</th><th class="num">Saldo</th><th>Closer</th><th>Estado</th></tr>`+
     all.map(s=>`<tr class="click" onclick="journey('${s.contact_id}')"><td>${fdate(s.fecha_venta)}</td><td>${esc(C[s.contact_id]?.nombre)}</td><td>${esc(PR[s.product_id]?.nombre)}</td><td>1</td><td>${esc(s.modalidad.replace("_"," "))}</td><td class="num">${usd(s.valor_total)}</td><td class="num">${usd(s._bruto)}</td><td class="num">${usd(s._saldo)}</td><td>${esc(CL[s.closer_id]?.nombre||"—")}</td><td>${pill(s._estado)}</td></tr>`).join("");
+}
+
+// ---------------------------------------------------------------- AGENDA, FORMS Y LLAMADAS DE CLOSERS
+const ST={proxima:["Próxima","var(--s3)"],sin_form:["Sin form","var(--crit)"],venta:["Venta","var(--good)"],seguimiento:["Seguimiento","var(--warn)"],
+  perdido:["Perdido","var(--muted)"],no_califica:["No calificó","var(--muted)"],reserva:["Reserva","var(--good)"],no_show:["No-show","var(--serious)"],reagendada:["Reagendada","var(--s2)"],cancelada:["Cancelada","var(--muted)"],asistio:["Asistió","var(--s1)"]};
+const resKey=t=>{t=String(t||"").toLowerCase(); return /no asisti|no-show/.test(t)?"no_show":/reagend/.test(t)?"reagendada":/venta/.test(t)?"venta":/reserva/.test(t)?"reserva":/seguimiento/.test(t)?"seguimiento":/no calific/.test(t)?"no_califica":/no compr|perdido/.test(t)?"perdido":null;};
+const apForms=a=>(cfByAp[a.id]||[]).slice().sort((x,y)=>String(x.fecha).localeCompare(String(y.fecha)));
+function apState(a){
+  if(a.estado==="cancelada") return "cancelada";
+  const f=apForms(a).pop(); if(f) return resKey(f.resultado)||"asistio";
+  if(a.estado==="no_show"||a.estado==="reagendada") return a.estado;
+  if(a.estado==="asistio") return a.resultado||"asistio";
+  const t=new Date(a.scheduled_at||a.booked_at).getTime();
+  return t+45*60e3>Date.now()?"proxima":"sin_form";
+}
+const hasForm=a=>!!(cfByAp[a.id]||[]).length||["asistio","no_show","reagendada"].includes(a.estado);
+const stPill=k=>`<span class="st-pill"><i style="width:7px;height:7px;border-radius:50%;background:${ST[k]?.[1]||"var(--muted)"}"></i>${ST[k]?.[0]||esc(k)}</span>`;
+const reviewFor=(cid,fecha)=>{const rv=(revByC[cid]||[]); if(!rv.length) return null; const t=new Date(fecha||Date.now()).getTime(); return rv.slice().sort((a,b)=>Math.abs(new Date(a.fecha)-t)-Math.abs(new Date(b.fecha)-t))[0];};
+let LL=[];
+function renderAgenda(x){
+  const ap=D.appointments.filter(a=>x.inR(a.scheduled_at||a.booked_at)&&x.fOk(a.funnel_id)&&x.cOk(a.contact_id));
+  LL=ap;
+  const ids=uniq(ap.map(a=>a.closer_id||"sin_asignar")).sort((a,b)=>a==="sin_asignar"?1:b==="sin_asignar"?-1:0);
+  const row=id=>{const a=ap.filter(z=>(z.closer_id||"sin_asignar")===id); const k=a.map(apState); const c=t=>k.filter(z=>z===t).length;
+    const act=a.filter(z=>z.estado!=="cancelada"); const pas=act.filter(z=>apState(z)!=="proxima");
+    const conForm=pas.filter(hasForm).length, sinForm=c("sin_form");
+    const reun=c("venta")+c("reserva")+c("seguimiento")+c("perdido")+c("no_califica")+c("asistio");
+    const fEnv=D.closer_forms.filter(f=>(f.closer_id||"sin_asignar")===id&&x.inR(f.fecha)).length;
+    return {id,asig:act.length,canc:c("cancelada"),prox:c("proxima"),pas:pas.length,conForm,sinForm,reun,ns:c("no_show"),reag:c("reagendada"),venta:c("venta")+c("reserva"),seg:c("seguimiento"),perd:c("perdido")+c("no_califica"),fEnv};};
+  const rows=ids.map(row); const T=Object.fromEntries(Object.keys(rows[0]||{}).filter(k=>k!=="id").map(k=>[k,sum(rows,k)]));
+  const tr=(r,tot)=>`<tr${tot?' class="tot"':""}><td>${tot?"Total":esc(CL[r.id]?.nombre||"Sin asignar")}</td><td class="num">${r.asig}</td><td class="num">${r.prox}</td><td class="num">${r.pas}</td><td class="num">${r.conForm}</td><td class="num" style="color:${r.sinForm?"#ff8a83":"inherit"};font-weight:${r.sinForm?800:400}">${r.sinForm}</td><td class="num">${pct(r.conForm,r.pas)}</td><td class="num">${r.reun}</td><td class="num">${r.ns}</td><td class="num">${r.reag}</td><td class="num">${r.canc}</td><td class="num">${r.venta}</td><td class="num">${r.seg}</td><td class="num">${r.perd}</td><td class="num">${r.fEnv}</td></tr>`;
+  $("t-agenda").innerHTML=`<tr><th>Closer</th><th class="num" title="Citas activas asignadas (sin canceladas)">Asignadas</th><th class="num" title="Aún no llega la hora">Próximas</th><th class="num">Ya pasaron</th><th class="num">Con form</th><th class="num">Sin form</th><th class="num">% forms</th><th class="num" title="Asistieron (venta, seguimiento, perdido, no calificó)">Se reunieron</th><th class="num">No-show</th><th class="num">Reagendadas</th><th class="num">Canceladas</th><th class="num">Ventas</th><th class="num">Seguim.</th><th class="num">Perdido</th><th class="num" title="Forms enviados en el periodo (incluye reenvíos y forms sin cita)">Forms enviados</th></tr>`+
+    (rows.length?rows.map(r=>tr(r)).join("")+tr(T,true):`<tr><td colspan="15" class="muted">Sin citas en el periodo.</td></tr>`);
+  const sel=$("ll-cl"), cur=sel.value; sel.innerHTML=`<option value="">Todas las closers</option>`+ids.map(id=>`<option value="${id}">${esc(CL[id]?.nombre||"Sin asignar")}</option>`).join(""); sel.value=cur;
+  renderLlamadas();
+}
+function renderLlamadas(){
+  const cl=$("ll-cl").value, st=$("ll-st").value;
+  const rows=LL.filter(a=>(!cl||(a.closer_id||"sin_asignar")===cl)).map(a=>({a,k:apState(a)}))
+    .filter(r=>!st||r.k===st||(st==="perdido"&&r.k==="no_califica")||(st==="venta"&&r.k==="reserva"))
+    .sort((p,q)=>String(q.a.scheduled_at||q.a.booked_at).localeCompare(String(p.a.scheduled_at||p.a.booked_at)));
+  $("t-llamadas").innerHTML=`<tr><th>Cita</th><th>Lead</th><th>Closer</th><th>Estado</th><th>Justificación de la closer</th><th class="num">Score IA</th></tr>`+
+    (rows.map(({a,k})=>{const f=apForms(a).pop(); const rv=reviewFor(a.contact_id,f?.fecha||a.scheduled_at);
+      return `<tr class="click" onclick="openCall('${a.id}')"><td>${fdt(a.scheduled_at||a.booked_at)}</td><td><b>${esc(C[a.contact_id]?.nombre||"—")}</b></td><td>${esc(CL[a.closer_id]?.nombre?.split(" ")[0]||(CL[a.closer_id]?"":"Sin asignar"))}</td><td>${stPill(k)}${apForms(a).length>1?` <span class="muted" style="font-size:.7rem">${apForms(a).length} forms</span>`:""}</td><td class="muted" style="max-width:380px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(f?.justificacion||"")}</td><td class="num">${rv?.calificacion!=null?`<b style="color:var(--neon)">${rv.calificacion}</b>/10`:"—"}</td></tr>`;}).join("")||`<tr><td colspan="6" class="muted">Sin llamadas para este filtro.</td></tr>`);
+}
+function openCall(apId){
+  const a=D.appointments.find(z=>z.id===apId); if(!a) return; const c=C[a.contact_id]||{}; const k=apState(a);
+  const fs=apForms(a); const f=fs[fs.length-1]; const rv=reviewFor(a.contact_id,f?.fecha||a.scheduled_at); const j=rv?.analisis_json||{};
+  const T=(l,v,q)=>v?`<div class="lbl">${l}</div><div class="txt${q?" quote":""}">${esc(v)}</div>`:"";
+  const url=u=>/^https?:\/\//.test(u||"")?u:null;
+  const grab=url(f?.grabacion)||url(rv?.grabacion);
+  const perfil=Object.entries(c.perfil||{}).filter(([,v])=>v!=null&&v!=="").slice(0,10);
+  const otros=(cfByC[a.contact_id]||[]).filter(z=>!fs.includes(z));
+  $("modal-body").innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><h2>${esc(c.nombre||"Lead")}</h2>
+      <div class="muted" style="font-size:.8rem">${esc(c.email||"")}${c.telefono?" · "+esc(c.telefono):""} · cita ${fdt(a.scheduled_at||a.booked_at)} · <b style="color:var(--neon)">${esc(CL[a.closer_id]?.nombre||"Sin closer")}</b></div></div>
+      <div>${stPill(k)}</div></div>
+    <div class="cp">
+      <div style="display:grid;gap:16px;align-content:start">
+        <div class="box"><h4>Datos de la llamada</h4>
+          ${f?`<div class="lbl">Resultado (form de la closer)</div><div class="txt"><b>${esc(f.resultado||"—")}</b> <span class="muted" style="font-size:.75rem">· ${fdt(f.fecha)}</span></div>`:`<div class="txt muted">${k==="proxima"?"La cita aún no ocurre.":"La closer todavía no llena el form de resultado."}</div>`}
+          ${T("Justificación",f?.justificacion,true)}
+          ${f?.valor_total||f?.cobrado_hoy?`<div class="lbl">Venta</div><div class="txt">${f.valor_total?usd(f.valor_total)+" total":""}${f.cobrado_hoy?" · "+usd(f.cobrado_hoy)+" hoy":""}${f.plazo?" · "+esc(f.plazo):""}${f.metodo?" · "+esc(f.metodo):""}</div>`:""}
+          ${f?.fecha_seguimiento?`<div class="lbl">Fecha de seguimiento</div><div class="txt">${fdate(f.fecha_seguimiento)}</div>`:""}
+          ${T("Nota del lead al agendar",a.notas)}
+          ${grab?`<a class="btn" style="display:block;text-align:center;margin-top:14px" href="${esc(grab)}" target="_blank" rel="noopener">▶ Ver grabación</a>`:`<div class="note">Sin link de grabación en el form.</div>`}
+          ${fs.length>1?`<div class="lbl">Forms de esta cita</div>${fs.map(z=>`<div class="txt" style="font-size:.78rem">• ${fdt(z.fecha)} · ${esc(z.resultado||"")}</div>`).join("")}`:""}
+        </div>
+        <div class="box"><h4>Métricas IA</h4>${rv?`<div class="met"><div><span class="lbl">Score lead</span><b style="color:var(--neon)">${rv.calificacion??"—"}<span class="muted" style="font-size:.9rem">/10</span></b></div><div><span class="lbl">Termómetro</span><b style="color:var(--warn)">${rv.termometro!=null?rv.termometro+"%":"—"}</b></div></div>${j.confianza?`<div class="note">Confianza del análisis: ${esc(j.confianza)}</div>`:""}`:`<div class="txt muted">Sin análisis IA para esta llamada. Se genera cuando el form llega al escenario de Make (DeepSeek); sin transcript el análisis se basa solo en la justificación.</div>`}</div>
+        ${perfil.length?`<div class="box"><h4>Perfil del lead</h4>${perfil.map(([kk,v])=>`<div class="lbl">${esc(kk.replace(/_/g," "))}</div><div class="txt" style="font-size:.8rem">${esc(String(v))}</div>`).join("")}</div>`:""}
+      </div>
+      <div style="display:grid;gap:16px;align-content:start">
+        ${rv?`<div class="box hl"><h4>🎯 Radiografía del lead</h4>${T("Perfil y situación",j.perfil)}<div class="two"><div>${T("Nivel de consciencia",j.nivel_consciencia)}</div><div>${T("Ángulo / gap",j.angulo_gap)}</div></div>${T("Valor de la oferta para el lead",j.valor_oferta)}${T("Frase textual del dolor",j.frase_dolor,true)}</div>
+        <div class="two"><div class="box red"><h4>🔪 Autopsia (objeciones)</h4>${T("Objeción raíz",j.objecion_raiz)}${T("Fricciones",j.fricciones)}${T("Coherencia con el resultado",j.coherencia_resultado)}${T("Alertas de cumplimiento",j.alertas_cumplimiento)}</div>
+          <div class="box"><h4>🚀 Plan de acción</h4>${T("Diagnóstico final",j.diagnostico_final)}${T("Siguientes pasos",j.siguientes_pasos)}${T("Mejoras para la closer",j.mejoras_closer)}</div></div>
+        ${!Object.keys(j).length&&rv.analisis_ia?`<div class="box"><h4>Análisis IA</h4><div class="txt">${esc(rv.analisis_ia)}</div></div>`:""}`
+        :`<div class="box"><h4>Contexto</h4><div class="txt muted">Esta llamada aún no tiene análisis IA.</div>${T("Etiquetas",(c.tags||[]).slice(0,12).join(" · "))}</div>`}
+        ${f?.transcript?`<div class="box"><h4>Transcript</h4><details><summary style="cursor:pointer;color:var(--neon);font-size:.8rem">Ver transcript (${fmt(f.transcript.length)} caracteres)</summary><div class="txt" style="font-size:.78rem;margin-top:8px;max-height:320px;overflow:auto">${esc(f.transcript)}</div></details></div>`:""}
+        ${otros.length?`<div class="box"><h4>Otros forms de este lead</h4>${otros.map(z=>`<div class="txt" style="font-size:.8rem">• ${fdt(z.fecha)} · ${esc(z.resultado||"")} · ${esc(CL[z.closer_id]?.nombre?.split(" ")[0]||"")}${z.justificacion?` — <span class="muted">${esc(z.justificacion)}</span>`:""}</div>`).join("")}</div>`:""}
+      </div>
+    </div>
+    <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:8px"><button class="btn" onclick="journey('${a.contact_id}')">Ver journey completo</button><button class="btn" onclick="closeModal()">Cerrar</button></div>`;
+  $("modal").classList.add("on");
 }
 
 // ---------------------------------------------------------------- CLIENTES, CONTRATOS Y ACCESOS
