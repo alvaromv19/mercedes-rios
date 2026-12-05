@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Mercedes Ríos · Central High-Ticket</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script>
+  // ======== CONFIGURACIÓN ========  (anon key = pública; la seguridad la da RLS + login)
+  window.DASH_CONFIG = {
+    SUPABASE_URL: "https://qmlablexhzpdfhzbjmmp.supabase.co",
+    SUPABASE_ANON_KEY: "sb_publishable_PWZlDzdtYTPDC4Td-eXKpA_OLYwtuhO",   // publishable: pública por diseño, RLS protege los datos
+    MONEDA: "USD"
+  };
+</script>
+<!--SEED-->
+<style>
+:root{
+  --bg:#060807; --bg-2:#0D140F; --surface:rgba(13,20,15,.72); --surface-2:rgba(27,122,52,.10); --border:rgba(57,255,96,.14); --border-2:rgba(57,255,96,.28);
+  --text:#EFF6F0; --text-2:rgba(239,246,240,.78); --muted:rgba(239,246,240,.50);
+  --neon:#39FF60; --deep:#1B7A34; --red:#C42828;
+  --s1:#39FF60; --s2:#E9B949; --s3:#2DD4BF;                 /* categórica */
+  --good:#39FF60; --warn:#E9B949; --serious:#F08A4B; --crit:#FF5A52;  /* estado */
+  --accent:#39FF60;
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{font-family:'Inter','Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;color:var(--text);font-size:14px;line-height:1.45;min-height:100vh;
+  background:radial-gradient(1200px 700px at 15% -10%,rgba(27,122,52,.28),transparent 60%),radial-gradient(900px 600px at 100% 10%,rgba(27,122,52,.16),transparent 60%),radial-gradient(ellipse at center,var(--bg-2),var(--bg) 70%) fixed}
+body:before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+  background-image:linear-gradient(rgba(57,255,96,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(57,255,96,.035) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse at top,#000 20%,transparent 75%)}
+#app,#login{position:relative;z-index:1}
+::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:rgba(57,255,96,.22);border-radius:4px}::-webkit-scrollbar-track{background:transparent}
+button,input,select{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:20;background:rgba(6,8,7,.78);backdrop-filter:blur(16px) saturate(140%);border-bottom:1px solid var(--border)}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 32px;flex-wrap:wrap;max-width:1560px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-mark{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-weight:900;color:#06130a;background:linear-gradient(135deg,#39FF60,#1B7A34);box-shadow:0 0 22px rgba(57,255,96,.35)}
+.brand{font-weight:800;font-size:1.02rem;letter-spacing:.06em;text-transform:uppercase;line-height:1.05}.brand span{display:block;color:var(--muted);font-weight:600;font-size:.72rem;letter-spacing:.14em;margin-top:3px}
+.mode{font-size:.68rem;padding:4px 10px;border-radius:20px;border:1px solid var(--border-2);color:var(--neon);margin-left:6px;display:inline-flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.mode:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--neon);box-shadow:0 0 8px var(--neon);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sel{background:rgba(255,255,255,.05);border:1px solid rgba(27,122,52,.7);border-radius:10px;padding:8px 12px;font-size:.84rem;transition:.2s}
+.sel:focus{outline:none;border-color:var(--neon);box-shadow:0 0 0 3px rgba(57,255,96,.15)}
+select.sel option{background:#0D140F}
+.btn{background:transparent;border:1px solid var(--border-2);border-radius:10px;padding:8px 13px;font-size:.8rem;cursor:pointer;font-weight:700;transition:.2s;color:var(--text)}
+.btn:hover{background:rgba(27,122,52,.22);border-color:var(--neon);transform:translateY(-1px)}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff;text-transform:uppercase;letter-spacing:.04em;box-shadow:0 6px 20px rgba(196,40,40,.4)}
+.btn.pri:hover{transform:translateY(-2px);background:#d12f2f}
+.tabs{display:flex;gap:6px;padding:0 32px 12px;overflow-x:auto;max-width:1560px;margin:0 auto}
+.tab{background:rgba(255,255,255,.03);border:1px solid transparent;border-radius:999px;padding:8px 16px;color:var(--muted);cursor:pointer;font-weight:700;white-space:nowrap;font-size:.82rem;transition:.2s}
+.tab:hover{color:var(--text);border-color:var(--border)}
+.tab.on{color:#06130a;background:linear-gradient(135deg,#39FF60,#2bd34e);box-shadow:0 0 18px rgba(57,255,96,.35)}
+main{padding:28px 32px 70px;max-width:1560px;margin:0 auto}
+.view{display:none}.view.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:16px}
+.k6{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.c1{grid-template-columns:1fr}
+.c2{grid-template-columns:repeat(auto-fit,minmax(min(560px,100%),1fr))}
+.card{position:relative;background:linear-gradient(180deg,rgba(16,26,19,.78),rgba(8,12,10,.72));border:1px solid var(--border);border-radius:var(--r);padding:22px;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(239,246,240,.04)}
+.card h3{font-size:.98rem;font-weight:800;margin-bottom:3px;letter-spacing:.01em}.card .sub{color:var(--muted);font-size:.78rem;margin-bottom:16px}
+.card-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.kpi{padding:18px 20px;overflow:hidden}
+.kpi:after{content:'';position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,rgba(57,255,96,.14),transparent 70%)}
+.kpi .l{color:var(--muted);font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.12em}
+.kpi .v{font-size:1.75rem;font-weight:900;letter-spacing:-.02em;margin-top:8px;line-height:1.05}
+.kpi .d{color:var(--text-2);font-size:.76rem;margin-top:6px}
+.kpi.hero .v{color:var(--neon);text-shadow:0 0 24px rgba(57,255,96,.35)}
+.sec{display:flex;align-items:center;gap:12px;font-size:.78rem;text-transform:uppercase;letter-spacing:.16em;color:var(--text);font-weight:900;margin:34px 0 14px}
+.sec:before{content:'';width:4px;height:16px;border-radius:2px;background:var(--neon);box-shadow:0 0 10px var(--neon)}
+.sec:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--border-2),transparent)}
+.chart{position:relative;height:300px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:.83rem}
+th{color:var(--muted);font-weight:800;text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);font-size:.66rem;text-transform:uppercase;letter-spacing:.1em;white-space:nowrap;position:sticky;top:0;background:#0b120d;z-index:1}
+td{padding:11px 12px;border-bottom:1px solid rgba(57,255,96,.06);vertical-align:middle}
+tr:hover td{background:rgba(57,255,96,.03)}
+tr.click:hover td{background:rgba(57,255,96,.07);cursor:pointer}
+tr.tot td{font-weight:800;color:var(--neon);border-top:1px solid var(--border-2)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto;max-height:560px;overflow-y:auto}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:700;background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--text-2);white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:50%;display:inline-block;box-shadow:0 0 6px currentColor}
+.bar{height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;min-width:80px}.bar>div{height:100%;background:linear-gradient(90deg,#1B7A34,#39FF60);border-radius:3px}
+.muted{color:var(--muted)}.right{text-align:right}
+.note{font-size:.76rem;color:var(--muted);margin-top:12px}
+.warnbox{border-left:3px solid var(--warn);background:rgba(233,185,73,.07);padding:10px 14px;border-radius:8px;font-size:.82rem;color:var(--text-2);margin-bottom:14px}
+.search{width:100%;max-width:420px}
+.modal-bg{position:fixed;inset:0;background:rgba(2,4,3,.78);backdrop-filter:blur(6px);display:none;z-index:50;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.modal-bg.on{display:flex}
+.modal{background:linear-gradient(180deg,#0f1912,#080c0a);border:1px solid var(--border-2);border-radius:18px;max-width:1120px;width:100%;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px rgba(27,122,52,.15)}
+.modal h2{font-size:1.2rem;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em;font-weight:900}
+.tl{border-left:2px solid var(--border-2);margin-left:6px;padding-left:16px}
+.tl .it{position:relative;margin:0 0 14px}.tl .it:before{content:'';position:absolute;left:-22px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--dot,var(--muted));box-shadow:0 0 8px var(--dot,transparent)}
+.tl .t{font-size:.74rem;color:var(--muted)}.tl .h{font-weight:700}
+.form{display:grid;gap:12px;grid-template-columns:1fr 1fr}.form label{font-size:.72rem;color:var(--text-2);display:grid;gap:6px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.login{max-width:400px;margin:14vh auto;display:grid;gap:12px;padding:32px}
+.hidden{display:none!important}
+
+/* ---------- embudo visual ---------- */
+.fv{display:grid;gap:0}
+.fv-row{display:grid;grid-template-columns:190px 1fr 120px;gap:16px;align-items:center}
+.fv-lab{font-weight:700;font-size:.86rem}.fv-lab small{display:block;color:var(--muted);font-weight:600;font-size:.7rem;margin-top:2px}
+.fv-track{display:flex;justify-content:center}
+.fv-bar{height:46px;border-radius:10px;min-width:44px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.02rem;color:#04110a;
+  background:linear-gradient(90deg,rgba(27,122,52,.95),#39FF60 50%,rgba(27,122,52,.95));box-shadow:0 0 24px rgba(57,255,96,.18),inset 0 1px 0 rgba(255,255,255,.35);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.fv-val{text-align:right;font-variant-numeric:tabular-nums}.fv-val b{font-size:1.1rem}.fv-val small{display:block;color:var(--muted);font-size:.7rem}
+.fv-gap{display:grid;grid-template-columns:190px 1fr 120px;gap:16px;align-items:center;height:34px}
+.fv-drop{justify-self:center;display:inline-flex;align-items:center;gap:8px;font-size:.72rem;font-weight:800;padding:4px 12px;border-radius:999px;border:1px solid var(--border);background:rgba(6,8,7,.85);color:var(--text-2);position:relative}
+.fv-drop:before{content:'';position:absolute;left:50%;top:-9px;height:8px;border-left:1px dashed var(--border-2)}
+.fv-drop:after{content:'';position:absolute;left:50%;bottom:-9px;height:8px;border-left:1px dashed var(--border-2)}
+.fv-drop .ok{color:var(--neon)}.fv-drop .lo{color:var(--muted)}
+.fv-drop.bn{border-color:rgba(255,90,82,.6);background:rgba(196,40,40,.14);color:#ffd9d6;box-shadow:0 0 18px rgba(196,40,40,.25)}
+.fv-drop.bn .ok{color:#ff8a83}
+.bn-tag{font-size:.62rem;text-transform:uppercase;letter-spacing:.1em;padding:2px 7px;border-radius:6px;background:var(--red);color:#fff}
+.fv-empty{color:var(--muted);padding:20px 0;text-align:center}
+.fv-mini .fv-row,.fv-mini .fv-gap{grid-template-columns:110px 1fr 96px;gap:10px}
+.k4{grid-template-columns:repeat(4,1fr)}@media(max-width:900px){.k4{grid-template-columns:repeat(2,1fr)}}
+.fv-mini .fv-bar{height:34px;font-size:.86rem;border-radius:8px}.fv-mini .fv-gap{height:28px}.fv-mini .fv-lab{font-size:.78rem}
+.bn-list{display:grid;gap:10px}
+.bn-item{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.02)}
+.bn-item .ix{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:900;background:rgba(196,40,40,.18);color:#ff8a83;font-size:.8rem}
+.bn-item .t{font-weight:700}.bn-item .s{color:var(--muted);font-size:.74rem}
+.bn-item .p{font-weight:900;font-size:1.1rem;font-variant-numeric:tabular-nums}
+
+/* ---------- closers ---------- */
+.cl-top{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:16px}
+.mvp{overflow:hidden;background:radial-gradient(500px 260px at 0% 0%,rgba(57,255,96,.22),transparent 60%),linear-gradient(180deg,rgba(16,30,20,.9),rgba(8,12,10,.85));border-color:var(--border-2)}
+.mvp .badge{display:inline-flex;gap:6px;align-items:center;font-size:.66rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#06130a;background:var(--neon);padding:4px 10px;border-radius:999px;box-shadow:0 0 16px rgba(57,255,96,.45)}
+.mvp .who{display:flex;gap:14px;align-items:center;margin:18px 0 16px}
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:900;flex:none;color:#06130a;background:linear-gradient(135deg,#39FF60,#1B7A34)}
+.av.lg{width:64px;height:64px;font-size:1.3rem;box-shadow:0 0 0 3px rgba(6,8,7,.9),0 0 0 5px rgba(57,255,96,.6),0 0 30px rgba(57,255,96,.35)}
+.av.dim{background:linear-gradient(135deg,rgba(57,255,96,.25),rgba(27,122,52,.35));color:var(--text)}
+.mvp .nm{font-size:1.25rem;font-weight:900;text-transform:uppercase;letter-spacing:.03em;line-height:1.05}
+.mvp .big{font-size:2.3rem;font-weight:900;color:var(--neon);text-shadow:0 0 30px rgba(57,255,96,.4);letter-spacing:-.02em;line-height:1}
+.mvp .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.mvp .stats div{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:10px;padding:10px}
+.mvp .stats b{display:block;font-size:1.05rem}.mvp .stats span{font-size:.64rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-weight:800}
+.lb{display:grid;gap:10px}
+.lb-row{display:grid;grid-template-columns:40px 46px minmax(140px,1.2fr) minmax(160px,1.6fr) 130px;gap:14px;align-items:center;padding:12px 16px;border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.02);transition:.2s}
+.lb-row:hover{border-color:var(--border-2);background:rgba(57,255,96,.04);transform:translateX(2px)}
+.lb-row.first{border-color:rgba(57,255,96,.45);background:linear-gradient(90deg,rgba(57,255,96,.10),rgba(255,255,255,.02));box-shadow:0 0 24px rgba(57,255,96,.08)}
+.rk{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:900;background:rgba(255,255,255,.05);color:var(--muted)}
+.lb-row.first .rk{background:var(--neon);color:#06130a;box-shadow:0 0 14px rgba(57,255,96,.5)}
+.lb-row:nth-child(2) .rk,.lb-row:nth-child(3) .rk{color:var(--neon);border:1px solid var(--border-2)}
+.lb-nm{font-weight:800}.lb-nm small{display:block;color:var(--muted);font-weight:600;font-size:.72rem;margin-top:2px}
+.lb-sh small{display:flex;justify-content:space-between;color:var(--muted);font-size:.68rem;margin-bottom:5px;font-weight:700}
+.lb-sh .bar{height:8px}
+.lb-amt{text-align:right}.lb-amt b{font-size:1.1rem;font-variant-numeric:tabular-nums}.lb-amt small{display:block;color:var(--muted);font-size:.7rem}
+
+.cp{display:grid;grid-template-columns:300px 1fr;gap:16px;margin-top:16px}
+.cp .box{border:1px solid var(--border);border-radius:12px;padding:16px;background:rgba(255,255,255,.02)}
+.cp .box h4{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;font-weight:900;margin-bottom:12px;color:var(--neon)}
+.cp .box.red{border-color:rgba(255,90,82,.35);background:rgba(196,40,40,.06)}.cp .box.red h4{color:#ff8a83}
+.cp .box.hl{border-color:var(--border-2);box-shadow:0 0 24px rgba(57,255,96,.08)}
+.cp .lbl{font-size:.64rem;text-transform:uppercase;letter-spacing:.1em;font-weight:800;color:var(--muted);margin:10px 0 4px}
+.cp .txt{font-size:.86rem;line-height:1.5;color:var(--text);white-space:pre-wrap}
+.cp .quote{border-left:2px solid var(--neon);padding:4px 0 4px 12px;font-style:italic;color:var(--text-2)}
+.cp .met{display:flex;gap:22px}.cp .met b{display:block;font-size:1.8rem;font-weight:900}
+.cp .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.st-pill{display:inline-flex;gap:6px;align-items:center;font-size:.72rem;font-weight:800;padding:3px 10px;border-radius:999px;border:1px solid var(--border)}
+@media(max-width:900px){.cp,.cp .two{grid-template-columns:1fr}}
+@media(max-width:900px){.cl-top{grid-template-columns:1fr}.lb-row{grid-template-columns:34px 40px 1fr 110px}.lb-sh{display:none}}
+@media(max-width:700px){main{padding:16px}.top-row,.tabs{padding-left:16px;padding-right:16px}.c2{grid-template-columns:1fr}
+  .fv-row,.fv-gap{grid-template-columns:96px 1fr 70px;gap:8px}.fv-bar{font-size:.8rem}}
+
+/* ---------- onboarding 1 a 1 ---------- */
+.onb-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.onb-filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.onb-chk{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;color:var(--muted);cursor:pointer;user-select:none}
+.onb-chk input{accent-color:var(--neon)}
+.onb-kpi{cursor:pointer;transition:.2s}
+.onb-kpi:hover{border-color:var(--neon);transform:translateY(-2px)}
+.onb-kpi.active{border-color:var(--neon);box-shadow:0 0 24px rgba(57,255,96,.18)}
+.onb-pill-express{border-color:rgba(57,255,96,.55);background:rgba(27,122,52,.25);color:#39FF60}
+.onb-pill-intermedia{border-color:rgba(233,185,73,.55);background:rgba(233,185,73,.14);color:#FDE047}
+.onb-pill-cero{border-color:rgba(255,90,82,.55);background:rgba(196,40,40,.18);color:#FCA5A5}
+.onb-pill-none{border-color:rgba(239,246,240,.16);background:rgba(255,255,255,.04);color:var(--muted)}
+.onb-act{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.onb-act .btn{padding:5px 9px;font-size:.72rem;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.onb-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.onb-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:var(--text-2)}
+.onb-calbox{padding:16px 18px;border-radius:14px;border:1px solid var(--border-2);background:linear-gradient(90deg,rgba(27,122,52,.22),rgba(13,20,15,.85));display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.onb-calbox.warn{border-color:rgba(233,185,73,.45);background:linear-gradient(90deg,rgba(233,185,73,.12),rgba(13,20,15,.85))}
+.onb-calbox.crit{border-color:rgba(255,90,82,.45);background:linear-gradient(90deg,rgba(196,40,40,.16),rgba(13,20,15,.85))}
+.onb-pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.onb-pillar{background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.onb-pillar small{display:block;font-size:.64rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:800;margin-bottom:4px}
+.onb-pillar b{display:block;font-size:.94rem;color:var(--text);line-height:1.25}
+.onb-pillar span{display:block;font-size:.72rem;color:var(--muted);margin-top:4px}
+.onb-sec{font-size:.72rem;text-transform:uppercase;letter-spacing:.14em;color:var(--neon);font-weight:900;margin:20px 0 10px;display:flex;align-items:center;gap:8px}
+.onb-sec:after{content:'';flex:1;height:1px;background:var(--border)}
+.onb-diag-box{border-left:3px solid var(--neon);background:rgba(27,122,52,.14);padding:12px 14px;border-radius:10px;font-size:.84rem;color:var(--text-2);margin-bottom:12px;line-height:1.5}
+.onb-steps{display:grid;gap:9px;margin-bottom:14px}
+.onb-step{display:grid;grid-template-columns:30px 1fr;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,.02)}
+.onb-step.red{border-color:rgba(255,90,82,.4);background:rgba(196,40,40,.08)}
+.onb-step.gold{border-color:rgba(233,185,73,.4);background:rgba(233,185,73,.07)}
+.onb-step.neon{border-color:rgba(57,255,96,.35);background:rgba(27,122,52,.10)}
+.onb-step-n{width:28px;height:28px;border-radius:8px;background:var(--bg);border:1px solid var(--border-2);display:grid;place-items:center;font-weight:900;font-size:.74rem;color:var(--neon)}
+.onb-step-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.onb-step-top small{font-size:.66rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:800}
+.onb-step h5{font-size:.88rem;font-weight:800;margin-bottom:3px;color:var(--text)}
+.onb-step p{font-size:.78rem;color:var(--text-2);line-height:1.45}
+.onb-mkt{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.onb-qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.onb-qa-card{background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:12px;padding:14px}
+.onb-qa-card h5{font-size:.7rem;text-transform:uppercase;letter-spacing:.11em;color:var(--neon);font-weight:900;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--border)}
+.onb-qa-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid rgba(57,255,96,.05);font-size:.78rem}
+.onb-qa-row:last-child{border-bottom:none}
+.onb-qa-row span{color:var(--muted)}
+.onb-qa-row b{color:var(--text);text-align:right;max-width:62%}
+.onb-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.onb-tag{font-size:.7rem;padding:2px 8px;border-radius:8px;background:rgba(27,122,52,.22);border:1px solid var(--border-2);color:var(--text-2)}
+.onb-note-m{padding:12px 14px;border-radius:10px;border:1px solid rgba(45,212,191,.35);background:rgba(45,212,191,.07);font-size:.82rem;margin-bottom:14px}
+@media(max-width:900px){.onb-pillars{grid-template-columns:repeat(2,1fr)}.onb-mkt,.onb-qa-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="login" class="hidden">
+  <div class="login card">
+    <div class="logo"><div class="logo-mark">MR</div><div class="brand">Central High-Ticket<span>Mercedes Ríos · Tu Ruta Financiera</span></div></div>
+    <p class="muted" style="font-size:.85rem">Ingresa tu correo autorizado y te enviamos un enlace de acceso.</p>
+    <input id="lg-email" class="sel" type="email" placeholder="correo" autocomplete="username">
+    <button class="btn pri" onclick="doLogin()">Enviar enlace de acceso</button>
+    <div id="lg-err" class="muted" style="font-size:.8rem"></div>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+<header class="top">
+  <div class="top-row">
+    <div class="logo"><div class="logo-mark">MR</div><div class="brand">Central High-Ticket<span>Mercedes Ríos · Tu Ruta Financiera</span></div><span id="mode" class="mode"></span></div>
+    <div class="filters">
+      <select id="f-funnel" class="sel" onchange="render()"></select>
+      <select id="f-src" class="sel" onchange="render()"></select>
+      <select id="f-met" class="sel" onchange="render()" title="Método de cobro"><option value="all">Todos los métodos</option><option value="stripe">Stripe</option><option value="tarjeta_sin_stripe">Tarjeta sin cargo en Stripe</option><option value="zelle">Zelle</option><option value="transferencia">Transferencia</option><option value="paypal">PayPal</option><option value="efectivo">Efectivo</option><option value="otro">Otro</option><option value="sin_dato">Sin dato</option></select>
+      <select id="f-range" class="sel" onchange="onRange()">
+        <option value="all">Todo el histórico</option><option value="7">Últimos 7 días</option>
+        <option value="30">Últimos 30 días</option><option value="month">Este mes</option>
+        <option value="prev">Mes anterior</option><option value="custom">Personalizado</option>
+      </select>
+      <span id="custom" class="hidden"><input type="date" id="f-from" class="sel" onchange="render()"> <input type="date" id="f-to" class="sel" onchange="render()"></span>
+      <button class="btn adm" onclick="openSale()">+ Venta</button>
+      <button class="btn adm" onclick="openPay()">+ Pago</button>
+      <button class="btn adm" onclick="openSpend()">+ Inversión</button>
+      <button class="btn adm" onclick="openTool()">+ Herramienta</button>
+      <button class="btn live-only" id="btn-sync" onclick="syncGHL()" title="Trae ya las transacciones de Stripe y los accesos a cursos desde GHL (también corre solo cada 15 min)">⟳ Sincronizar Stripe</button>
+      <button class="btn" onclick="reload()" title="Recargar datos">↻</button>
+      <button class="btn live-only" onclick="logout()">Salir</button>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-v="resumen">Resumen</button>
+    <button class="tab" data-v="funnel">Funnels & Origen</button>
+    <button class="tab" data-v="cash">Cash Collect</button>
+    <button class="tab" data-v="closers">Closers</button>
+    <button class="tab" data-v="productos">Productos</button>
+    <button class="tab" data-v="acceso">Clientes, contratos y accesos</button>
+    <button class="tab" data-v="onboarding">Onboarding 1 a 1</button>
+    <button class="tab" data-v="clientes">Leads & Journey</button>
+  </nav>
+</header>
+
+<main>
+  <!-- RESUMEN -->
+  <section id="v-resumen" class="view on">
+    <div id="warn-attr"></div>
+    <div class="grid k6" id="kpi-main"></div>
+    <div class="sec">Cash</div>
+    <div class="grid k6" id="kpi-cash"></div>
+    <div class="sec">Embudo del periodo</div>
+    <div class="grid c1">
+      <div class="card"><h3>Embudo de conversión</h3><div class="sub">Personas únicas por etapa · % que pasa a la siguiente etapa · en rojo, la mayor fuga</div><div id="funnel-bars"></div></div>
+      <div class="card"><h3>Cash collected por día</h3><div class="sub">Bruto cobrado (USD)</div><div class="chart"><canvas id="ch-cash"></canvas></div></div>
+      <div class="card"><h3>Leads nuevos por día</h3><div class="sub">Contactos que entraron al embudo</div><div class="chart"><canvas id="ch-leads"></canvas></div></div>
+      <div class="card"><h3>Ventas por día</h3><div class="sub">Ventas high-ticket cerradas</div><div class="chart"><canvas id="ch-sales"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- FUNNEL -->
+  <section id="v-funnel" class="view">
+    <div class="grid c2">
+      <div class="card"><h3>Embudo general</h3><div class="sub">Todos los funnels del filtro · lead → compra</div><div id="fv-all"></div></div>
+      <div class="card"><h3>Cuellos de botella</h3><div class="sub">Transiciones con menor paso entre etapas (mín. 5 personas en la etapa de origen)</div><div id="bn-list"></div></div>
+    </div>
+    <div class="sec">Embudo por funnel</div>
+    <div class="grid c2" id="fv-funnels"></div>
+    <div class="sec">Instagram · ManyChat</div>
+    <div class="grid c2">
+      <div class="card"><h3>Embudo Instagram · ManyChat</h3><div class="sub">Clic al link del DM → diagnóstico → agenda → asistió → compró</div><div id="fv-ig"></div></div>
+      <div class="card"><h3>Por palabra clave</h3><div class="sub">Clic al link del DM en el periodo. Los comentarios (entrada al DM) aún no se registran por contacto.</div><div class="tw"><table id="t-ig"></table></div></div>
+    </div>
+    <div class="sec">Embudo por origen</div>
+    <div class="grid c2" id="fv-src"></div>
+    <div class="sec">Tabla comparativa</div>
+    <div class="card"><h3>Comparativa de funnels</h3><div class="sub">Mismo periodo y filtros · lanzamientos vs. VSL</div><div class="tw"><table id="t-funnels"></table></div></div>
+    <div class="sec">Atribución (primer toque)</div>
+    <div class="grid c2">
+      <div class="card"><h3>Por origen / canal</h3><div class="sub">utm_source del primer contacto · sin UTM = Instagram (orgánico / ManyChat)</div><div class="tw"><table id="t-src"></table></div></div>
+      <div class="card"><h3>Por campaña / anuncio</h3><div class="sub">utm_campaign · utm_content del primer contacto</div><div class="tw"><table id="t-camp"></table></div></div>
+    </div>
+    <div class="sec">Calidad del lead</div>
+    <div class="grid c2">
+      <div class="card"><h3>Por resultado del diagnóstico</h3><div class="sub">Ruta asignada → agenda → venta</div><div class="tw"><table id="t-ruta"></table></div></div>
+      <div class="card"><h3>Velocidad de compra</h3><div class="sub">Días desde el primer toque hasta la venta</div><div id="speed"></div></div>
+    </div>
+  </section>
+
+  <!-- CASH -->
+  <section id="v-cash" class="view">
+    <div class="grid k6" id="kpi-cash2"></div>
+    <div id="warn-stripe"></div>
+    <div class="sec">Cobros por método</div>
+    <div class="grid c2">
+      <div class="card"><h3>Cobrado por método</h3><div class="sub">Pagos con fecha en el periodo · Stripe = tarjeta / link de pago, sincronizado desde Stripe</div><div id="by-met"></div></div>
+      <div class="card"><h3>Pagos del periodo</h3><div class="sub">Cada cobro con su método y de dónde se registró</div><div class="tw" style="max-height:340px"><table id="t-pays"></table></div></div>
+    </div>
+    <div class="sec">Cartera</div>
+    <div class="grid c2">
+      <div class="card"><h3>Cobrado por mes</h3><div class="sub">Bruto (USD) según fecha del pago</div><div class="chart"><canvas id="ch-month"></canvas></div></div>
+      <div class="card"><h3>Próximos cobros</h3><div class="sub">Cuotas pendientes por fecha de vencimiento</div><div class="tw" style="max-height:300px"><table id="t-next"></table></div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3>Ventas y saldo por cliente</h3><div class="sub">Clic en una fila para ver el journey completo</div><div class="tw"><table id="t-cart"></table></div></div>
+    <div class="grid c2" style="margin-top:14px">
+      <div class="card adm"><h3>Reparto del cash del periodo</h3><div class="sub">Cascada según reglas configuradas (tabla payout_rules)</div><div id="payout"></div></div>
+      <div class="card"><h3>Pagos sin asignar</h3><div class="sub">Cobros de GHL que no se pudieron unir a una venta</div><div class="tw"><table id="t-unas"></table></div></div>
+    </div>
+  </section>
+
+  <!-- CLOSERS -->
+  <section id="v-closers" class="view">
+    <div class="grid k4" id="kpi-cl"></div>
+    <div class="cl-top" style="margin-top:16px">
+      <div class="card mvp" id="cl-mvp"></div>
+      <div class="card"><div class="card-h"><div><h3>Ranking de closers</h3><div class="sub">Ordenado por facturación (contratado) del periodo · barra = participación en el total</div></div></div><div class="lb" id="cl-lb"></div></div>
+    </div>
+    <div class="sec">Agenda y forms por closer</div>
+    <div class="card"><div class="card-h"><div><h3>Reporte de agenda</h3><div class="sub">Citas del calendario de evaluación asignadas a cada closer (hora de la cita dentro del periodo). "Sin form" = la cita ya pasó y la closer no llenó el form de resultado.</div></div></div>
+      <div class="tw"><table id="t-agenda"></table></div></div>
+    <div class="card" style="margin-top:14px"><div class="card-h"><div><h3>Llamadas</h3><div class="sub">Clic en una llamada para ver el form de la closer, el análisis IA y el contexto del lead</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="ll-cl" class="sel" onchange="renderLlamadas()"></select><select id="ll-st" class="sel" onchange="renderLlamadas()"><option value="">Todos los estados</option><option value="sin_form">Sin form (pendiente)</option><option value="proxima">Próximas</option><option value="venta">Venta</option><option value="seguimiento">Seguimiento</option><option value="perdido">Perdido / no calificó</option><option value="no_show">No-show</option><option value="reagendada">Reagendada</option><option value="cancelada">Cancelada</option></select></div></div>
+      <div class="tw" style="max-height:620px"><table id="t-llamadas"></table></div></div>
+    <div class="sec">Detalle</div>
+    <div class="card"><h3>Rendimiento por closer</h3><div class="sub">Llamadas con fecha en el periodo · ventas por fecha de venta</div><div class="tw"><table id="t-closers"></table></div></div>
+    <div class="grid c2" style="margin-top:14px">
+      <div class="card"><h3>Cash collected por closer</h3><div class="sub">Bruto cobrado de sus ventas (USD)</div><div class="chart"><canvas id="ch-closer"></canvas></div></div>
+      <div class="card"><h3>Seguimientos abiertos</h3><div class="sub">Asistieron y quedaron "en seguimiento" sin compra posterior</div><div class="tw" style="max-height:300px"><table id="t-follow"></table></div></div>
+    </div>
+  </section>
+
+  <!-- PRODUCTOS -->
+  <section id="v-productos" class="view">
+    <div class="card"><h3>Ventas por producto</h3><div class="sub">Cantidades, facturación y cobro</div><div class="tw"><table id="t-prod"></table></div></div>
+    <div class="sec">Membresía Ruta Black</div>
+    <div class="grid k6" id="kpi-rb"></div>
+    <div class="card" style="margin-top:14px"><h3>Detalle de ventas</h3><div class="sub">Producto, cliente, fecha, modalidad y estado de cobro</div><div class="tw"><table id="t-saleslist"></table></div></div>
+  </section>
+
+  <!-- CLIENTES / CONTRATOS / ACCESOS -->
+  <section id="v-acceso" class="view">
+    <div class="grid k4" id="kpi-acc"></div>
+    <div class="sec">Clientes high-ticket</div>
+    <div class="card"><div class="card-h"><div><h3>Contrato, cobro y acceso por cliente</h3><div class="sub">Acceso = inscrito hoy en el curso de GHL Memberships (se actualiza cada 15 min o con "Sincronizar Stripe"). Clic en el nombre para ver el journey.</div></div>
+      <select id="acc-f" class="sel" onchange="renderAcceso()"><option value="">Todos</option><option value="alerta">Solo con alerta</option><option value="sin_contrato">Sin contrato</option><option value="sin_acceso">Pagó y sin acceso</option><option value="vencido">Con acceso y pago vencido</option></select></div>
+      <div class="tw"><table id="t-acc"></table></div></div>
+    <div class="grid c2" style="margin-top:16px">
+      <div class="card"><h3>Miembros Ruta Black</h3><div class="sub">Suscripción en la base vs acceso a la biblioteca</div><div class="tw" style="max-height:420px"><table id="t-rb"></table></div></div>
+      <div class="card"><h3>Con acceso y sin venta registrada</h3><div class="sub">Inscritos en un curso sin venta en el dashboard (pruebas, regalos o ventas que faltan registrar)</div><div class="tw" style="max-height:420px"><table id="t-orph"></table></div></div>
+    </div>
+  </section>
+
+  <!-- CLIENTES -->
+  <section id="v-clientes" class="view">
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
+      <input id="q" class="sel search" placeholder="Buscar por nombre, email o teléfono…" oninput="renderClientes()">
+      <select id="q-stage" class="sel" onchange="renderClientes()">
+        <option value="">Todas las etapas</option><option value="compro">Compró</option><option value="asistio">Asistió sin comprar</option>
+        <option value="agendo">Agendó</option><option value="diag">Diagnóstico completo</option><option value="lead">Solo lead</option>
+      </select>
+      <span class="muted" id="q-count"></span>
+    </div>
+    <div class="card"><div class="tw" style="max-height:70vh"><table id="t-contacts"></table></div></div>
+  </section>
+
+  <!-- ONBOARDING 1 A 1 -->
+  <section id="v-onboarding" class="view">
+    <div class="onb-bar">
+      <div>
+        <div class="sec" style="margin:0 0 4px">Onboarding · Sesión 1 a 1 con Mercedes Ríos</div>
+        <div class="muted" style="font-size:.78rem" id="onb-sync-info">Fuente unificada: GHL (Pipeline 3 + Custom Fields d1a1__* + Calendario Onboarding + ONB-5) e histórico Google Sheet.</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <label class="onb-chk"><input type="checkbox" id="onb-show-tests" onchange="renderOnboarding()"> Mostrar pruebas</label>
+        <a class="btn" href="https://ruta.lifeofnena.com/form-diagnostico-1a1.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none">↗ Formulario 1 a 1</a>
+        <button class="btn live-only" id="btn-sync-onb" onclick="syncOnboarding()" title="Sincroniza Pipeline 3, custom fields d1a1__*, citas del calendario de Mercedes y el histórico del Google Sheet">⟳ Sincronizar Onboarding</button>
+      </div>
+    </div>
+
+    <div class="grid k6" id="kpi-onb"></div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-h" style="flex-wrap:wrap;margin-bottom:14px">
+        <div>
+          <h3>Clientes en Onboarding 1 a 1 (<span id="onb-count">0</span>)</h3>
+          <div class="sub" style="margin-bottom:0">Haz clic en cualquier fila para abrir el expediente completo (23 preguntas, Siguientes Pasos Ruta 90, cita GHL y nota de Mercedes).</div>
+        </div>
+        <div class="onb-filters">
+          <input id="onb-q" class="sel" style="min-width:220px" placeholder="Buscar nombre, correo, teléfono o ID…" oninput="renderOnboarding()">
+          <select id="onb-f-estado" class="sel" onchange="renderOnboarding()">
+            <option value="">Todos los estados</option>
+            <option value="pago_recibido">1. Falta diagnóstico</option>
+            <option value="diagnostico_lleno">2. Falta agendar</option>
+            <option value="sesion1_agendada">3. Sesión 1 agendada</option>
+            <option value="no_show_cancelo">4. No-show / Reprogramar</option>
+            <option value="sesion1_completada">5. Sesión 1 completada</option>
+          </select>
+          <select id="onb-f-ruta" class="sel" onchange="renderOnboarding()">
+            <option value="">Todas las rutas</option>
+            <option value="Express">Ruta Express</option>
+            <option value="Intermedia">Ruta Intermedia</option>
+            <option value="Desde Cero">Ruta Desde Cero</option>
+            <option value="SIN_DIAG">Sin diagnóstico</option>
+          </select>
+          <select id="onb-f-cohorte" class="sel" onchange="renderOnboarding()">
+            <option value="">Todas las cohortes</option>
+            <option value="Lanzamiento Dic 2026">Lanzamiento Dic 2026</option>
+            <option value="Lanzamiento Oct 2026">Lanzamiento Oct 2026 (Histórico)</option>
+          </select>
+        </div>
+      </div>
+      <div class="tw" style="max-height:68vh"><table id="t-onb"></table></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()"><div class="modal" id="modal-body"></div></div>
+
+<script>
+// =====================================================================
+// DATA LAYER
+// =====================================================================
+const CFG = window.DASH_CONFIG;
+const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
+const sb = LIVE ? supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null;
+const TABLES = ["funnels","products","closers","contacts","events","appointments","sales","installments","payments","ad_spend","payout_rules","tools","contracts","course_access","call_reviews","closer_forms","onboarding_1a1"];
+let D = {}, ROLE = "admin", charts = {};
+
+async function fetchAll(t){
+  const out=[]; const step=1000;
+  for(let from=0;;from+=step){
+    const {data,error}=await sb.from(t).select("*").range(from,from+step-1);
+    if(error){ if(error.code==="42501"||error.code==="42P01"||error.code==="PGRST205"||/permission|does not exist|could not find/i.test(error.message)) return out; throw error; }
+    out.push(...data); if(data.length<step) break;
+  }
+  return out;
+}
+async function load(){
+  if(LIVE){
+    const r = await Promise.all(TABLES.map(fetchAll)); TABLES.forEach((t,i)=>D[t]=r[i]);
+    const {data:u}=await sb.from("app_users").select("rol").limit(1);
+    if(!u?.length) throw new Error("Tu correo inició sesión pero no tiene rol asignado en app_users. Pide acceso al administrador.");
+    ROLE = u[0].rol;
+  } else { D = JSON.parse(JSON.stringify(window.__SEED__ || Object.fromEntries(TABLES.map(t=>[t,[]])))); }
+  index();
+}
+async function reload(){ await load(); render(); }
+
+// índices y derivados
+let contrByC={}, accByC={}, revByC={}, cfByAp={}, cfByC={};
+let C, P, PR, CL, F, salesById, paysBySale, instBySale, apptsByC, evByC, salesByC;
+function index(){
+  C=Object.fromEntries(D.contacts.map(c=>[c.id,c])); P=D.products; PR=Object.fromEntries(P.map(p=>[p.id,p]));
+  CL=Object.fromEntries(D.closers.map(c=>[c.id,c])); F=Object.fromEntries(D.funnels.map(f=>[f.id,f]));
+  salesById=Object.fromEntries(D.sales.map(s=>[s.id,s]));
+  paysBySale=group(D.payments.filter(p=>p.sale_id),p=>p.sale_id);
+  instBySale=group(D.installments,i=>i.sale_id);
+  apptsByC=group(D.appointments,a=>a.contact_id); evByC=group(D.events,e=>e.contact_id); salesByC=group(D.sales,s=>s.contact_id);
+  ["contracts","course_access","call_reviews","closer_forms","onboarding_1a1"].forEach(t=>D[t]=D[t]||[]);
+  cfByAp=group(D.closer_forms.filter(f=>f.appointment_id),f=>f.appointment_id); cfByC=group(D.closer_forms.filter(f=>f.contact_id),f=>f.contact_id);
+  D.call_reviews.forEach(r=>{ if(typeof r.analisis_json==="string"){ try{ r.analisis_json=JSON.parse(r.analisis_json);}catch(e){ r.analisis_json=null; } } });
+  const byGid=Object.fromEntries(D.contacts.filter(c=>c.ghl_contact_id).map(c=>[c.ghl_contact_id,c.id]));
+  D.course_access.forEach(a=>a.contact_id??=byGid[a.ghl_contact_id]); D.call_reviews.forEach(r=>r.contact_id=byGid[r.ghl_contact_id]||null);
+  contrByC=group(D.contracts,k=>k.contact_id); accByC=group(D.course_access.filter(a=>a.contact_id),a=>a.contact_id); revByC=group(D.call_reviews.filter(r=>r.contact_id),r=>r.contact_id);
+  // Parte de cada pago que cae en la 1ª cuota (base de Closers y LLC). Sin venta o suscripción: cuenta entero.
+  D.payments.forEach(p=>{p._b1=+p.monto_bruto; p._f1=+p.fee;});
+  D.sales.forEach(s=>{
+    const ps0=(paysBySale[s.id]||[]);
+    // Membresía (Ruta Black): ni Closers ni LLC; solo comisión de Stripe.
+    if(s.modalidad==="suscripcion"){ ps0.forEach(p=>{p._b1=0; p._f1=0;}); return; }
+    const plan=(instBySale[s.id]||[]).slice().sort((a,b)=>a.n-b.n);
+    // 1ª cuota: campo primera_cuota de la venta; si falta, 1ª fila del plan; sin plan, el total
+    let cap=s.primera_cuota!=null?+s.primera_cuota:plan.length?+plan[0].monto:+s.valor_total;
+    let acc=0;
+    const pagados=ps0.filter(p=>p.estado==="pagado").sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
+    if(pagados[0]&&!["cancelada","reembolsada"].includes(s.estado)) pagados[0]._first=true;
+    pagados.slice().sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))).forEach(p=>{
+      const m=+p.monto_bruto; p._b1=Math.max(0,Math.min(m,cap-acc)); p._f1=m?+p.fee*p._b1/m:0; acc+=m;
+    });
+  });
+  D.sales.forEach(s=>{
+    const ps=(paysBySale[s.id]||[]).filter(p=>p.estado==="pagado");
+    s._b1=sum(ps,"_b1");
+    s._bruto=sum(ps,"monto_bruto"); s._neto=ps.reduce((a,p)=>a+(+p.monto_bruto-+p.fee),0);
+    s._sub = s.modalidad==="suscripcion";
+    s._saldo = s._sub||["cancelada","reembolsada"].includes(s.estado) ? 0 : Math.max(+s.valor_total-s._bruto,0);
+    const plan=(instBySale[s.id]||[]).sort((a,b)=>a.n-b.n); let acc=0; s._next=null;
+    for(const i of plan){ acc+=+i.monto; if(acc>s._bruto+0.009){ s._next={vence:i.vence,monto:Math.min(+i.monto,acc-s._bruto)}; break; } }
+    s._estado = s._sub ? "suscripcion" : ["cancelada","reembolsada"].includes(s.estado) ? s.estado : s._saldo<=0.009 ? "pagado"
+              : (s._next?.vence && s._next.vence < today()) ? "vencido" : "pendiente";
+  });
+}
+
+// =====================================================================
+// HELPERS
+// =====================================================================
+const group=(a,f)=>a.reduce((m,x)=>((m[f(x)]??=[]).push(x),m),{});
+const sum=(a,k)=>a.reduce((s,x)=>s+(+(typeof k==="function"?k(x):x[k])||0),0);
+const uniq=a=>[...new Set(a)];
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const day=ts=>ts?ymd(new Date(ts.length===10?ts+"T12:00:00":ts)):null;
+const today=()=>ymd(new Date());
+const usd=(n,dec=0)=>(n<0?"-":"")+"$"+Math.abs(+n||0).toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec});
+const fmt=n=>(+n||0).toLocaleString("en-US");
+const pct=(a,b)=>b?Math.round(a/b*1000)/10+"%":"—";
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fdate=ts=>{ if(!ts) return "—"; const d=new Date(ts.length===10?ts+"T12:00:00":ts); return d.toLocaleDateString("es-PE",{day:"2-digit",month:"short",year:"2-digit"}); };
+const fdt=ts=>ts?new Date(ts).toLocaleString("es-PE",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"—";
+// Sin UTM = Instagram (orgánico/ManyChat): es el canal por defecto del negocio. ig/manychat se unifican.
+const SRC_ALIAS={ig:"instagram",insta:"instagram",manychat:"instagram",facebook:"meta",fb:"meta"};
+const srcOf=c=>{const v=(c?.first_source||"").toLowerCase().trim(); return v?(SRC_ALIAS[v]||v):"instagram";};
+const isHT=s=>PR[s.product_id]?.tipo!=="membresia";
+// Método de cobro normalizado. Todo cobro con tarjeta/link de pago es Stripe.
+const METODO={stripe:"Stripe",zelle:"Zelle",transferencia:"Transferencia",paypal:"PayPal",efectivo:"Efectivo",otro:"Otro",sin_dato:"Sin dato",tarjeta_sin_stripe:"Tarjeta sin cargo en Stripe"};
+// Solo es "Stripe" lo que existe en Stripe (origen stripe, sincronizado). Tarjeta declarada en el form sin cargo en Stripe = sin confirmar.
+const metOf=p=>{const v=String(p?.metodo||"").toLowerCase(); if(p?.origen==="stripe"||v==="stripe") return "stripe"; if(/stripe|tarjeta|card|link/.test(v)) return p?.origen==="backfill"?"stripe":"tarjeta_sin_stripe";
+  if(/zelle/.test(v)) return "zelle"; if(/transfer|dep[oó]sito|banc/.test(v)) return "transferencia"; if(/paypal/.test(v)) return "paypal"; if(/efectivo|cash/.test(v)) return "efectivo"; return v?"otro":"sin_dato";};
+const ORIGEN={stripe:"Stripe (automático)",ghl:"Form de la closer",manual:"Registro manual",backfill:"Histórico"};
+const metPill=p=>{const k=metOf(p); return `<span class="pill"><i style="background:${k==="stripe"?"#8b7cff":k==="tarjeta_sin_stripe"?"var(--crit)":k==="zelle"?"var(--s2)":"var(--s3)"}"></i>${METODO[k]}</span>`;};
+const ENTRY=new Set(["diag_iniciado","registro_webinar","form_evaluacion","cita_agendada"]);
+const STATUS={pagado:["var(--good)","Pagado"],pendiente:["var(--warn)","Pendiente"],vencido:["var(--crit)","Vencido"],suscripcion:["var(--s1)","Suscripción"],cancelada:["var(--muted)","Cancelada"],reembolsada:["var(--muted)","Reembolsada"]};
+const pill=(st)=>{const [c,l]=STATUS[st]||["var(--muted)",st]; return `<span class="pill"><i style="background:${c}"></i>${l}</span>`;};
+
+// =====================================================================
+// FILTROS
+// =====================================================================
+function range(){
+  const v=$("f-range").value, t=new Date();
+  if(v==="all") return [null,null];
+  if(v==="custom") return [$("f-from").value||null,$("f-to").value||null];
+  if(v==="month") return [ymd(new Date(t.getFullYear(),t.getMonth(),1)), today()];
+  if(v==="prev") return [ymd(new Date(t.getFullYear(),t.getMonth()-1,1)), ymd(new Date(t.getFullYear(),t.getMonth(),0))];
+  const f=new Date(t); f.setDate(f.getDate()-(+v-1)); return [ymd(f),today()];
+}
+function onRange(){ $("custom").classList.toggle("hidden",$("f-range").value!=="custom"); render(); }
+const $=id=>document.getElementById(id);
+function ctx(funnelOverride){
+  const [from,to]=range(); const fu=funnelOverride??$("f-funnel").value; const src=$("f-src").value;
+  const inR=ts=>{const d=day(ts); return !!d && (!from||d>=from) && (!to||d<=to);};
+  const fOk=x=>fu==="all"||x===fu;
+  const cOk=id=>src==="all"||srcOf(C[id])===src;
+  const met=$("f-met").value; const pOk=p=>met==="all"||metOf(p)===met;
+  return {from,to,fu,src,met,inR,fOk,cOk,pOk};
+}
+function initFilters(){
+  const fsel=$("f-funnel"), cur=fsel.value||"all";
+  fsel.innerHTML=`<option value="all">Todos los funnels</option>`+D.funnels.map(f=>`<option value="${f.id}">${esc(f.nombre)}</option>`).join("");
+  fsel.value=cur;
+  const ssel=$("f-src"), cs=ssel.value||"all";
+  const srcs=uniq(D.contacts.map(srcOf)).sort();
+  ssel.innerHTML=`<option value="all">Todos los orígenes</option>`+srcs.map(s=>`<option>${esc(s)}</option>`).join("");
+  ssel.value=srcs.includes(cs)?cs:"all";
+}
+
+// =====================================================================
+// MÉTRICAS
+// =====================================================================
+function metrics(x){
+  const ev=D.events.filter(e=>x.inR(e.occurred_at)&&x.fOk(e.funnel_id)&&x.cOk(e.contact_id));
+  const leads=uniq(ev.filter(e=>ENTRY.has(e.tipo)).map(e=>e.contact_id));
+  const diag=uniq(ev.filter(e=>e.tipo==="diag_completado").map(e=>e.contact_id));
+  const ap=D.appointments.filter(a=>x.inR(a.booked_at||a.scheduled_at)&&x.fOk(a.funnel_id)&&x.cOk(a.contact_id));
+  const apS=D.appointments.filter(a=>x.inR(a.scheduled_at||a.booked_at)&&x.fOk(a.funnel_id)&&x.cOk(a.contact_id));
+  const agend=uniq(ap.map(a=>a.contact_id));
+  const asis=uniq(apS.filter(a=>a.estado==="asistio").map(a=>a.contact_id));
+  const noshow=uniq(apS.filter(a=>a.estado==="no_show").map(a=>a.contact_id)).filter(id=>!asis.includes(id));
+  const sales=D.sales.filter(s=>x.inR(s.fecha_venta)&&x.fOk(s.funnel_id)&&x.cOk(s.contact_id)&&!["cancelada","reembolsada"].includes(s.estado));
+  const ht=sales.filter(isHT);
+  const pays=D.payments.filter(p=>p.estado==="pagado"&&x.pOk(p)&&x.inR(p.fecha)&&(x.fu==="all"||x.fOk(salesById[p.sale_id]?.funnel_id))&&(x.src==="all"||x.cOk(p.contact_id)));
+  const spend=D.ad_spend.filter(a=>x.inR(a.fecha)&&x.fOk(a.funnel_id));
+  const bruto=sum(pays,"monto_bruto"), fee=sum(pays,"fee");
+  const bruto1=sum(pays,"_b1"), neto1=bruto1-sum(pays,"_f1");
+  const feeStripe=sum(pays.filter(p=>metOf(p)==="stripe"),"fee"), feeOtros=fee-feeStripe, feeEst=pays.some(p=>p.fee_estimado);
+  return {ev,leads,diag,agend,asis,noshow,sales,ht,pays,spend,
+    contratado:sum(ht,"valor_total"), bruto, fee, feeStripe, feeOtros, feeEst, neto:bruto-fee, bruto1, neto1,
+    saldo:sum(ht,s=>s._saldo), vencido:sum(ht.filter(s=>s._estado==="vencido"),s=>s._saldo),
+    cobradoCohorte:sum(ht,s=>s._bruto), inversion:sum(spend,"gasto"),
+    compradores:uniq(ht.map(s=>s.contact_id))};
+}
+const feeTxt=m=>`comisión Stripe ${usd(m.feeStripe,2)}${m.feeEst?" (estimada)":""}`+(m.feeOtros>0.004?` · otras comisiones ${usd(m.feeOtros,2)}`:"");
+const kpi=(l,v,d="",cls="")=>`<div class="card kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+const initials=n=>String(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+// Etapas sin dato en medio (p. ej. funnel sin diagnóstico) se omiten para no fabricar una fuga del 100%.
+function cleanStages(st){ return st.filter(([,v],i)=>v>0||i===0||!st.slice(i+1).some(([,w])=>w>0)); }
+// Embudo visual: barras centradas proporcionales + % de paso entre etapas; marca la mayor fuga.
+function funnelViz(stagesIn,{mini=false,minBase=5,ctxName=""}={}){
+  const st=cleanStages(stagesIn); const max=Math.max(1,...st.map(s=>s[1]));
+  if(!st[0]||!st[0][1]) return {html:`<div class="fv-empty">Sin datos en el periodo.</div>`,trans:[]};
+  const trans=st.slice(1).map(([l,v],i)=>({ctx:ctxName,from:st[i][0],to:l,a:st[i][1],b:v,rate:st[i][1]?v/st[i][1]:null}));
+  const cand=trans.filter(t=>t.a>=minBase&&t.rate!=null); const worst=cand.length?cand.reduce((w,t)=>t.rate<w.rate?t:w):null;
+  let h=`<div class="fv${mini?" fv-mini":""}">`;
+  st.forEach(([l,v,sub],i)=>{
+    if(i){const t=trans[i-1]; const bn=t===worst&&cand.length>1;
+      h+=`<div class="fv-gap"><div></div><span class="fv-drop${bn?" bn":""}">${bn?'<span class="bn-tag">Cuello</span>':""}<span class="ok">↓ ${t.rate==null?"—":pct(t.b,t.a)} pasa</span><span class="lo">· ${fmt(Math.max(0,t.a-t.b))} se quedan</span></span><div></div></div>`;}
+    const w=Math.max(v/max*100,v?6:3);
+    h+=`<div class="fv-row"><div class="fv-lab">${l}${sub?`<small>${sub}</small>`:""}</div><div class="fv-track"><div class="fv-bar" style="width:${w}%;opacity:${1-i*.08}">${w>14?fmt(v):""}</div></div><div class="fv-val"><b>${fmt(v)}</b><small>${i?pct(v,st[0][1])+" del inicio":"100%"}</small></div></div>`;
+  });
+  return {html:h+`</div>`,trans};
+}
+
+// =====================================================================
+// RENDER
+// =====================================================================
+function render(){
+  document.querySelectorAll(".adm").forEach(e=>e.classList.toggle("hidden",ROLE!=="admin"));
+  document.querySelectorAll(".live-only").forEach(e=>e.classList.toggle("hidden",!LIVE));
+  $("mode").textContent = LIVE ? `en vivo · ${ROLE}` : "vista previa · datos reales, contacto enmascarado";
+  const x=ctx(), m=metrics(x);
+  renderResumen(x,m); renderFunnel(x); renderCash(x,m); renderClosers(x); renderProductos(x); renderAcceso(); renderClientes(); try{ renderOnboarding(); }catch(e){ console.error("renderOnboarding:",e); }
+}
+
+function renderResumen(x,m){
+  $("warn-attr").innerHTML = "";
+  const cpl=m.inversion&&m.leads.length?usd(m.inversion/m.leads.length,2):"—";
+  const cac=m.inversion&&m.compradores.length?usd(m.inversion/m.compradores.length):"—";
+  $("kpi-main").innerHTML=[
+    kpi("Leads",fmt(m.leads.length),`CPL ${cpl}`),
+    kpi("Diagnósticos completos",fmt(m.diag.length),pct(m.diag.length,m.leads.length)+" de leads"),
+    kpi("Agendaron",fmt(m.agend.length),pct(m.agend.length,m.leads.length)+" de leads"),
+    kpi("Asistieron",fmt(m.asis.length),`Show ${pct(m.asis.length,m.asis.length+m.noshow.length)} · ${m.noshow.length} no-show`),
+    kpi("Ventas high-ticket",fmt(m.ht.length),`Cierre ${pct(m.compradores.length,m.asis.length)} sobre asistidos`),
+    kpi("Ticket promedio",m.ht.length?usd(m.contratado/m.ht.length):"—",`CAC ${cac}`),
+  ].join("");
+  $("kpi-cash").innerHTML=[
+    kpi("Facturación contratada",usd(m.contratado),`${m.ht.length} ventas del periodo`),
+    kpi("Cash collected (bruto)",usd(m.bruto),"pagos con fecha en el periodo","hero"),
+    kpi("Cash neto",usd(m.neto),feeTxt(m)),
+    kpi("Por cobrar",usd(m.saldo),`de ventas del periodo · ${pct(m.cobradoCohorte,m.contratado)} cobrado`),
+    kpi("Inversión ads",m.inversion?usd(m.inversion):"—",m.inversion?`ROAS cash ${(m.bruto/m.inversion).toFixed(2)}x`:"sin datos de gasto"),
+    kpi("Cash por lead",m.leads.length?usd(m.bruto/m.leads.length,2):"—","bruto / leads"),
+  ].join("");
+  // embudo
+  const st=[["Leads",m.leads.length],["Diagnóstico completo",m.diag.length],["Agendaron",m.agend.length],["Asistieron",m.asis.length],["Compraron",m.compradores.length]];
+  $("funnel-bars").innerHTML=funnelViz(st).html
+    +`<div class="note">Las etapas no son estrictamente anidadas: alguien puede agendar sin hacer el diagnóstico (otro canal).</div>`;
+  const days=series(x,[...m.pays.map(p=>[p.fecha,+p.monto_bruto])]);
+  barChart("ch-cash",days,"USD","var(--s1)",true);
+  const firstEntry={}; m.ev.filter(e=>ENTRY.has(e.tipo)).forEach(e=>{ if(!firstEntry[e.contact_id]||e.occurred_at<firstEntry[e.contact_id]) firstEntry[e.contact_id]=e.occurred_at; });
+  barChart("ch-leads",series(x,Object.values(firstEntry).map(t=>[t,1])),"Leads","var(--s1)");
+  barChart("ch-sales",series(x,m.ht.map(s=>[s.fecha_venta,1])),"Ventas","var(--s1)");
+}
+function series(x,pairs){
+  const agg={}; pairs.forEach(([t,v])=>{const d=day(t); if(d) agg[d]=(agg[d]||0)+v;});
+  const keys=Object.keys(agg).sort(); if(!keys.length) return {labels:[],data:[]};
+  const a=new Date((x.from||keys[0])+"T12:00:00"), b=new Date((x.to||keys[keys.length-1])+"T12:00:00");
+  const labels=[],data=[]; for(let d=new Date(a); d<=b; d.setDate(d.getDate()+1)){ const k=ymd(d); labels.push(k); data.push(agg[k]||0); }
+  return {labels,data};
+}
+function cssv(v){ return v.startsWith("var(")?getComputedStyle(document.documentElement).getPropertyValue(v.slice(4,-1)).trim():v; }
+function barChart(id,{labels,data},name,color,money=false,horizontal=false){
+  charts[id]?.destroy();
+  const base=cssv(color);
+  const grad=c=>{const a=c.chart.chartArea; if(!a) return base; const g=horizontal?c.chart.ctx.createLinearGradient(a.left,0,a.right,0):c.chart.ctx.createLinearGradient(0,a.bottom,0,a.top); g.addColorStop(0,"rgba(27,122,52,.55)"); g.addColorStop(1,base); return g;};
+  charts[id]=new Chart($(id),{type:"bar",
+    data:{labels:labels.map(l=>/^\d{4}-\d\d-\d\d$/.test(l)?fdate(l):l),datasets:[{label:name,data,backgroundColor:grad,hoverBackgroundColor:base,borderRadius:6,borderSkipped:"start",maxBarThickness:34}]},
+    options:{indexAxis:horizontal?"y":"x",responsive:true,maintainAspectRatio:false,animation:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${name}: ${money?usd(c.parsed[horizontal?"x":"y"]):fmt(c.parsed[horizontal?"x":"y"])}`}}},
+      scales:{x:{border:{display:false},grid:{display:horizontal,color:"rgba(57,255,96,.06)"},ticks:{color:"rgba(239,246,240,.5)",maxRotation:0,autoSkipPadding:14,...(horizontal&&money?{callback:v=>usd(v)}:{})}},
+              y:{border:{display:false},grid:{display:!horizontal,color:"rgba(57,255,96,.06)"},ticks:{color:"rgba(239,246,240,.5)",precision:0,...(!horizontal&&money?{callback:v=>usd(v)}:{})},beginAtZero:true}}}});
+}
+
+// ---------------------------------------------------------------- FUNNEL
+function renderFunnel(x){
+  const ids=["all",...D.funnels.map(f=>f.id)];
+  const rows=ids.map(id=>{const m=metrics(ctx(id)); return {id,m};}).filter(r=>r.id==="all"||r.m.leads.length||r.m.sales.length||r.m.bruto);
+  $("t-funnels").innerHTML=`<tr><th>Funnel</th><th class="num">Leads</th><th class="num">Diag.</th><th class="num">Agendas</th><th class="num">% agenda</th><th class="num">Asistieron</th><th class="num">Show</th><th class="num">Ventas</th><th class="num">Cierre</th><th class="num">Contratado</th><th class="num">Cobrado</th><th class="num">Por cobrar</th><th class="num">Inversión</th><th class="num">ROAS</th></tr>`+
+    rows.map(({id,m})=>`<tr${id==="all"?' class="tot"':''}><td>${id==="all"?"Total":esc(F[id].nombre)}</td><td class="num">${fmt(m.leads.length)}</td><td class="num">${fmt(m.diag.length)}</td><td class="num">${fmt(m.agend.length)}</td><td class="num">${pct(m.agend.length,m.leads.length)}</td><td class="num">${fmt(m.asis.length)}</td><td class="num">${pct(m.asis.length,m.asis.length+m.noshow.length)}</td><td class="num">${fmt(m.sales.length)}</td><td class="num">${pct(m.compradores.length,m.asis.length)}</td><td class="num">${usd(sum(m.sales,"valor_total"))}</td><td class="num">${usd(m.bruto)}</td><td class="num">${usd(m.saldo)}</td><td class="num">${m.inversion?usd(m.inversion):"—"}</td><td class="num">${m.inversion?(m.bruto/m.inversion).toFixed(2)+"x":"—"}</td></tr>`).join("");
+
+  // embudos visuales
+  const STG=(m)=>[["Leads",m.leads.length],["Diagnóstico",m.diag.length],["Agendaron",m.agend.length],["Asistieron",m.asis.length],["Compraron",m.compradores.length]];
+  const allTrans=[];
+  const g0=funnelViz(STG(metrics(x)),{ctxName:"General"}); $("fv-all").innerHTML=g0.html; allTrans.push(...g0.trans);
+  $("fv-funnels").innerHTML=rows.filter(r=>r.id!=="all"&&r.m.leads.length&&(x.fu==="all"||r.id===x.fu)).map(({id,m})=>{const f=funnelViz(STG(m),{mini:true,ctxName:F[id].nombre}); allTrans.push(...f.trans);
+    return `<div class="card"><div class="card-h"><div><h3>${esc(F[id].nombre)}</h3><div class="sub">${fmt(m.leads.length)} leads · ${fmt(m.compradores.length)} compraron · ${usd(m.bruto)} cobrado</div></div><span class="pill"><i style="background:var(--neon)"></i>${pct(m.compradores.length,m.leads.length)} lead→venta</span></div>${f.html}</div>`;}).join("")||`<div class="card muted">Sin funnels con actividad en el periodo.</div>`;
+  // atribución por primer toque
+  const m=metrics(x); const leadSet=new Set(m.leads);
+  const pool=uniq([...m.leads,...m.agend,...m.compradores]);
+  const attr=(keyFn,el,label)=>{
+    const g={}; pool.forEach(id=>{const k=keyFn(C[id]); (g[k]??={leads:0,ag:0,as:0,v:0,cash:0}); if(leadSet.has(id))g[k].leads++; if(m.agend.includes(id))g[k].ag++; if(m.asis.includes(id))g[k].as++; });
+    m.ht.forEach(s=>{const k=keyFn(C[s.contact_id]); (g[k]??={leads:0,ag:0,as:0,v:0,cash:0}); g[k].v++; g[k].cash+=s._bruto;});
+    const r=Object.entries(g).sort((a,b)=>b[1].cash-a[1].cash||b[1].leads-a[1].leads);
+    $(el).innerHTML=`<tr><th>${label}</th><th class="num">Leads</th><th class="num">Agendas</th><th class="num">Asist.</th><th class="num">Ventas</th><th class="num">Conv. lead→venta</th><th class="num">Cobrado</th></tr>`+
+      r.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${fmt(v.leads)}</td><td class="num">${fmt(v.ag)}</td><td class="num">${fmt(v.as)}</td><td class="num">${fmt(v.v)}</td><td class="num">${pct(v.v,v.leads)}</td><td class="num">${usd(v.cash)}</td></tr>`).join("");
+  };
+  attr(srcOf,"t-src","Origen");
+  // embudo por origen (top 4 por leads)
+  {
+    const bySrc={}; const add=(arr,k)=>arr.forEach(id=>{const s=srcOf(C[id]); (bySrc[s]??={l:new Set(),d:new Set(),a:new Set(),s:new Set(),v:new Set()})[k].add(id);});
+    add(m.leads,"l"); add(m.diag,"d"); add(m.agend,"a"); add(m.asis,"s"); add(m.compradores,"v");
+    const top=Object.entries(bySrc).sort((a,b)=>b[1].l.size-a[1].l.size).slice(0,4);
+    $("fv-src").innerHTML=top.map(([k,o])=>{const f=funnelViz([["Leads",o.l.size],["Diagnóstico",o.d.size],["Agendaron",o.a.size],["Asistieron",o.s.size],["Compraron",o.v.size]],{mini:true,ctxName:"Origen "+k}); allTrans.push(...f.trans);
+      return `<div class="card"><div class="card-h"><div><h3 style="text-transform:capitalize">${esc(k)}</h3><div class="sub">${fmt(o.l.size)} leads · ${fmt(o.v.size)} compraron</div></div><span class="pill"><i style="background:var(--neon)"></i>${pct(o.v.size,o.l.size)} lead→venta</span></div>${f.html}</div>`;}).join("")||`<div class="card muted">Sin leads en el periodo.</div>`;
+  }
+  // embudo Instagram / ManyChat por palabra clave
+  {
+    const ent={}; D.events.filter(e=>e.tipo==="ig_entrada"&&x.inR(e.occurred_at)&&x.cOk(e.contact_id)).forEach(e=>{const k=(e.data?.keyword||e.campaign||"(sin palabra)").toLowerCase(); (ent[k]??=new Set()).add(e.contact_id);});
+    const has=(id,t)=>(evByC[id]||[]).some(e=>e.tipo===t);
+    const rows=Object.entries(ent).map(([k,set])=>{const ids=[...set]; const diag=ids.filter(id=>has(id,"diag_completado")), ag=ids.filter(id=>(apptsByC[id]||[]).length), as=ids.filter(id=>(apptsByC[id]||[]).some(a=>a.estado==="asistio")), v=ids.filter(id=>(salesByC[id]||[]).some(isHT));
+      return {k,n:ids.length,diag:diag.length,ag:ag.length,as:as.length,v:v.length,cash:sum(v.flatMap(id=>(salesByC[id]||[]).filter(isHT)),s=>s._bruto)};}).sort((a,b)=>b.n-a.n);
+    const tot=rows.reduce((t,r)=>{for(const f of ["n","diag","ag","as","v","cash"]) t[f]=(t[f]||0)+r[f]; return t;},{k:"Total",n:0,diag:0,ag:0,as:0,v:0,cash:0});
+    const fi=funnelViz([["Clic link DM",tot.n],["Diagnóstico",tot.diag],["Agendaron",tot.ag],["Asistieron",tot.as],["Compraron",tot.v]],{minBase:3,ctxName:"Instagram · ManyChat"});
+    $("fv-ig").innerHTML=tot.n?fi.html:`<div class="fv-empty">Aún no hay clics de ManyChat en el periodo.</div>`; allTrans.push(...fi.trans);
+    $("t-ig").innerHTML=`<tr><th>Palabra clave</th><th class="num">Clic link</th><th class="num">Diagnóstico</th><th class="num">% diag/clic</th><th class="num">Agendaron</th><th class="num">% agenda/diag</th><th class="num">Asistieron</th><th class="num">Compraron</th><th class="num">Cobrado</th></tr>`+
+      (rows.length?[...rows,tot]:[]).map(r=>`<tr${r.k==="Total"?' class="tot"':''}><td>${esc(r.k)}</td><td class="num">${fmt(r.n)}</td><td class="num">${fmt(r.diag)}</td><td class="num">${pct(r.diag,r.n)}</td><td class="num">${fmt(r.ag)}</td><td class="num">${pct(r.ag,r.diag)}</td><td class="num">${fmt(r.as)}</td><td class="num">${fmt(r.v)}</td><td class="num">${usd(r.cash)}</td></tr>`).join("")
+      ||`<tr><td colspan="9" class="muted">Aún no hay clics de ManyChat en el periodo. Llegan en vivo desde las reglas "DB · entrada …".</td></tr>`;
+  }
+  attr(c=>[c?.first_campaign,c?.first_content].filter(Boolean).join(" · ")||"sin campaña","t-camp","Campaña · anuncio");
+  // ruta del diagnóstico
+  const rutaOf={}; m.ev.filter(e=>e.tipo==="diag_completado").forEach(e=>rutaOf[e.contact_id]=e.data?.ruta||"—");
+  const g={}; Object.entries(rutaOf).forEach(([id,r])=>{(g[r]??={n:0,ag:0,v:0,cash:0}); g[r].n++; if(apptsByC[id]?.length)g[r].ag++; const ss=(salesByC[id]||[]).filter(isHT); if(ss.length){g[r].v++; g[r].cash+=sum(ss,s=>s._bruto);} });
+  $("t-ruta").innerHTML=`<tr><th>Ruta</th><th class="num">Completaron</th><th class="num">Agendaron</th><th class="num">Compraron</th><th class="num">% compra</th><th class="num">Cobrado</th></tr>`+
+    Object.entries(g).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${fmt(v.n)}</td><td class="num">${fmt(v.ag)}</td><td class="num">${fmt(v.v)}</td><td class="num">${pct(v.v,v.n)}</td><td class="num">${usd(v.cash)}</td></tr>`).join("");
+  // cuellos de botella: peores transiciones del periodo
+  const seen=new Set(); const bns=allTrans.filter(t=>t.a>=5&&t.rate!=null&&t.rate<1).sort((a,b)=>a.rate-b.rate).filter(t=>{const k=t.ctx+t.from; if(seen.has(k)) return false; seen.add(k); return true;}).slice(0,6);
+  $("bn-list").innerHTML=bns.length?`<div class="bn-list">${bns.map((t,i)=>`<div class="bn-item"><div class="ix">${i+1}</div><div><div class="t">${esc(t.from)} → ${esc(t.to)}</div><div class="s">${esc(t.ctx)} · ${fmt(t.a-t.b)} de ${fmt(t.a)} no avanzaron</div></div><div class="p" style="color:${t.rate<.2?"var(--crit)":t.rate<.4?"var(--warn)":"var(--neon)"}">${pct(t.b,t.a)}</div></div>`).join("")}</div><div class="note">% = personas que pasan a la etapa siguiente. Rojo &lt;20% · ámbar &lt;40%.</div>`:`<div class="fv-empty">Sin volumen suficiente en el periodo.</div>`;
+  // velocidad
+  const dd=m.ht.map(s=>(new Date(s.fecha_venta+"T12:00:00")-new Date(C[s.contact_id]?.first_seen_at))/864e5).filter(n=>n>=0).sort((a,b)=>a-b);
+  const med=dd.length?dd[Math.floor(dd.length/2)]:null;
+  $("speed").innerHTML=dd.length?`<div class="grid k6">${kpi("Mediana",Math.round(med)+" días","primer toque → venta")}${kpi("Más rápido",Math.round(dd[0])+" días","")}${kpi("Más lento",Math.round(dd[dd.length-1])+" días","")}</div><div class="note">Si el primer toque es la llamada misma (sin diagnóstico previo registrado), la velocidad aparece en 0–1 días: eso es falta de rastreo, no compra impulsiva.</div>`:`<div class="muted">Sin ventas en el periodo.</div>`;
+}
+
+// ---------------------------------------------------------------- CASH
+function renderCash(x,m){
+  const fu=x.fu, src=x.src;
+  const cart=D.sales.filter(s=>isHT(s)&&(fu==="all"||s.funnel_id===fu)&&x.cOk(s.contact_id)&&!["cancelada","reembolsada"].includes(s.estado));
+  const contr=sum(cart,"valor_total"), cob=sum(cart,s=>s._bruto), saldo=sum(cart,s=>s._saldo);
+  const venc=sum(cart.filter(s=>s._estado==="vencido"),s=>s._saldo);
+  const in30=sum(cart.filter(s=>s._next?.vence&&s._next.vence>=today()&&s._next.vence<=ymd(new Date(Date.now()+30*864e5))),s=>s._next.monto);
+  const sinFecha=sum(cart.filter(s=>s._saldo>0&&!s._next?.vence),s=>s._saldo);
+  $("kpi-cash2").innerHTML=[
+    kpi("Contratado (cartera)",usd(contr),`${cart.length} ventas high-ticket`),
+    kpi("Cobrado",usd(cob),`${pct(cob,contr)} de lo contratado`),
+    kpi("Por cobrar",usd(saldo),`${cart.filter(s=>s._saldo>0).length} clientes con saldo`),
+    kpi("Vencido",usd(venc),venc?"requiere gestión hoy":"nada vencido"),
+    kpi("Vence en 30 días",usd(in30),"cuotas con fecha"),
+    kpi("Saldo sin fecha",usd(sinFecha),sinFecha?"definir fecha de cuota":"todo programado"),
+  ].join("")+`<div class="card kpi hero" style="grid-column:1/-1"><div class="l">Cash collected del periodo seleccionado</div><div class="v">${usd(m.bruto,2)} <span class="muted" style="font-size:1rem;font-weight:600">bruto · ${usd(m.neto,2)} neto · ${feeTxt(m)}</span></div></div>`;
+  // ventas creadas por Stripe sin form de la closer
+  const sinForm=D.sales.filter(s=>String(s.external_id||"").startsWith("stripe:sale:")&&!s.closer_id&&s.modalidad!=="suscripcion"&&!["cancelada","reembolsada"].includes(s.estado));
+  const sinCargo=D.payments.filter(p=>p.estado==="pagado"&&metOf(p)==="tarjeta_sin_stripe");
+  const wCargo=sinCargo.length?`<div class="warnbox" style="border-left-color:var(--crit)"><b>${sinCargo.length} cobro${sinCargo.length>1?"s":""} con tarjeta declarado${sinCargo.length>1?"s":""} en el form que no existe${sinCargo.length>1?"n":""} en Stripe:</b> ${sinCargo.map(p=>`<a href="#" onclick="journey('${p.contact_id}');return false" style="color:var(--neon)">${esc(C[p.contact_id]?.nombre)}</a> ${usd(p.monto_bruto)} (${fdate(p.fecha)})`).join(", ")}. Si Stripe lo cobra después, se enlaza solo en la próxima sincronización; si se pagó por otro medio, corrige el método en el form o en Supabase.</div>`:"";
+  $("warn-stripe").innerHTML=wCargo+(sinForm.length?`<div class="warnbox"><b>${sinForm.length} venta${sinForm.length>1?"s":""} cobrada${sinForm.length>1?"s":""} en Stripe sin form de la closer:</b> ${sinForm.map(s=>`<a href="#" onclick="journey('${s.contact_id}');return false" style="color:var(--neon)">${esc(C[s.contact_id]?.nombre)}</a> (${usd(s.valor_total)})`).join(", ")}. Ya cuentan en el cash; falta asignarles closer → que la closer llene el form "Resultado de llamada" o asígnala desde Supabase.</div>`:"");
+  // cobrado por método
+  const pm=D.payments.filter(p=>p.estado==="pagado"&&x.inR(p.fecha)&&(fu==="all"||salesById[p.sale_id]?.funnel_id===fu)&&x.cOk(p.contact_id));
+  const gm={}; pm.forEach(p=>{const k=metOf(p); (gm[k]??={n:0,b:0,f:0,est:false}); gm[k].n++; gm[k].b+=+p.monto_bruto; gm[k].f+=+p.fee; gm[k].est||=!!p.fee_estimado;});
+  const totM=sum(pm,"monto_bruto");
+  $("by-met").innerHTML=Object.keys(gm).length?`<table><tr><th>Método</th><th class="num">Pagos</th><th class="num">Bruto</th><th class="num">Comisión</th><th class="num">Neto</th><th>Participación</th></tr>`+
+    Object.entries(gm).sort((a,b)=>b[1].b-a[1].b).map(([k,v])=>`<tr class="click" onclick="$('f-met').value='${k}';render()"><td>${metPill({metodo:k})}</td><td class="num">${v.n}</td><td class="num">${usd(v.b,2)}</td><td class="num">${usd(v.f,2)}${v.est?' <span class="muted" title="Estimada: 2.9% + 0.30 tarjeta US · 4.4% + 0.30 internacional">est.</span>':""}</td><td class="num">${usd(v.b-v.f,2)}</td><td><div class="bar"><div style="width:${totM?v.b/totM*100:0}%"></div></div></td></tr>`).join("")+`</table><div class="note">Clic en un método para filtrar todo el dashboard por él.</div>`:`<div class="fv-empty">Sin pagos en el periodo.</div>`;
+  $("t-pays").innerHTML=`<tr><th>Fecha</th><th>Cliente</th><th>Método</th><th class="num">Monto</th><th class="num">Comisión</th><th>Registrado por</th></tr>`+
+    (pm.filter(x.pOk).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).map(p=>`<tr class="click" onclick="journey('${p.contact_id}')"><td>${fdate(p.fecha)}</td><td>${esc(C[p.contact_id]?.nombre||"—")}</td><td>${metPill(p)}</td><td class="num">${usd(p.monto_bruto,2)}</td><td class="num">${usd(p.fee,2)}</td><td class="muted">${ORIGEN[p.origen]||esc(p.origen)}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">Sin pagos.</td></tr>`);
+  // por mes
+  const bm={}; D.payments.filter(p=>p.estado==="pagado"&&x.pOk(p)&&(fu==="all"||salesById[p.sale_id]?.funnel_id===fu)&&x.cOk(p.contact_id)).forEach(p=>{const k=day(p.fecha).slice(0,7); bm[k]=(bm[k]||0)+ +p.monto_bruto;});
+  const mk=Object.keys(bm).sort();
+  barChart("ch-month",{labels:mk.map(k=>new Date(k+"-15").toLocaleDateString("es-PE",{month:"short",year:"numeric"})),data:mk.map(k=>bm[k])},"Cobrado","var(--s1)",true);
+  // próximos cobros
+  const nx=cart.filter(s=>s._saldo>0).sort((a,b)=>(a._next?.vence||"9999").localeCompare(b._next?.vence||"9999"));
+  $("t-next").innerHTML=`<tr><th>Vence</th><th>Cliente</th><th class="num">Cuota</th><th class="num">Saldo total</th><th>Estado</th></tr>`+
+    (nx.map(s=>`<tr class="click" onclick="journey('${s.contact_id}')"><td>${s._next?.vence?fdate(s._next.vence):'<span class="muted">sin fecha</span>'}</td><td>${esc(C[s.contact_id]?.nombre)}</td><td class="num">${usd(s._next?.monto??s._saldo)}</td><td class="num">${usd(s._saldo)}</td><td>${pill(s._estado)}</td></tr>`).join("")||`<tr><td colspan="5" class="muted">Sin saldos pendientes.</td></tr>`);
+  // cartera completa
+  const rows=cart.slice().sort((a,b)=>b._saldo-a._saldo||b.fecha_venta.localeCompare(a.fecha_venta));
+  $("t-cart").innerHTML=`<tr><th>Cliente</th><th>Producto</th><th>Funnel</th><th>Closer</th><th>Venta</th><th>Modalidad</th><th class="num">Valor</th><th class="num">Cobrado</th><th class="num">Saldo</th><th>Avance</th><th>Estado</th></tr>`+
+    rows.map(s=>`<tr class="click" onclick="journey('${s.contact_id}')"><td>${esc(C[s.contact_id]?.nombre)}</td><td>${esc(PR[s.product_id]?.nombre)}</td><td class="muted">${esc(F[s.funnel_id]?.nombre||"—")}</td><td>${esc(CL[s.closer_id]?.nombre||"—")}</td><td>${fdate(s.fecha_venta)}</td><td>${esc(s.modalidad.replace("_"," "))}</td><td class="num">${usd(s.valor_total)}</td><td class="num">${usd(s._bruto)}</td><td class="num">${usd(s._saldo)}</td><td><div class="bar"><div style="width:${Math.min(100,s._bruto/s.valor_total*100)}%"></div></div></td><td>${pill(s._estado)}</td></tr>`).join("");
+  // reparto
+  if(ROLE==="admin"){
+    const rules=D.payout_rules.filter(r=>r.activo).sort((a,b)=>a.orden-b.orden);
+    const nHT=m.pays.filter(p=>p._first).length, tc=toolsCost(x);
+    // cascada en orden: cada regla descuenta del remanente; 'remanente' usa lo que queda en ese punto
+    let rem=m.neto; const out=rules.map(r=>{const p1=!!r.solo_primera_cuota; let base, v, regla;
+      if(r.base==="fijo_por_venta"){ base=nHT; v=nHT*(+r.monto_fijo||0); regla=`${usd(+r.monto_fijo||0)} fijo × ${nHT} cliente${nHT===1?"":"s"} HT (1er pago en el periodo)`; }
+      else if(r.base==="herramientas"){ base=tc.total; v=tc.total; regla=`${tc.items.length} herramienta${tc.items.length===1?"":"s"} cobradas en el periodo`; }
+      else { base=r.base==="cobrado_bruto"?(p1?m.bruto1:m.bruto):r.base==="cobrado_neto"?(p1?m.neto1:m.neto):rem; v=base*r.pct/100; regla=`${r.pct}% de ${r.base.replace("_"," ")}${p1?" · solo 1ª cuota":""}`; }
+      rem-=v; return {r,base,v,regla};});
+    const remFinal=rem;
+    $("payout").innerHTML=`<table><tr><th>Beneficiario</th><th>Regla</th><th class="num">Monto</th><th class="num">Queda</th></tr>`+
+      `<tr><td>Cash neto</td><td class="muted">bruto ${usd(m.bruto,2)} − fees</td><td class="num"><b>${usd(m.neto,2)}</b></td><td class="num">${usd(m.neto,2)}</td></tr>`+
+      (()=>{let q=m.neto; return out.map(o=>{q-=o.v; return `<tr><td>${esc(o.r.beneficiario)}</td><td class="muted">${o.regla}</td><td class="num">${usd(o.v,2)}</td><td class="num">${usd(q,2)}</td></tr>`;}).join("");})()+
+      `<tr><td><b>Eduardo</b></td><td class="muted">remanente final</td><td class="num"><b>${usd(remFinal,2)}</b></td><td class="num">${usd(0,2)}</td></tr></table>`+
+      `<h4 style="margin:18px 0 8px">Herramientas</h4><table><tr><th>Herramienta</th><th>Pago</th><th class="num">Monto</th><th>Desde</th><th>Estado</th><th class="num">En el periodo</th><th></th></tr>`+
+      ((D.tools||[]).slice().sort((a,b)=>(a.fecha_fin?1:0)-(b.fecha_fin?1:0)||a.nombre.localeCompare(b.nombre)).map(t=>{const c=tc.byId[t.id]||0; return `<tr><td>${esc(t.nombre)}</td><td>${t.periodicidad}</td><td class="num">${usd(t.monto,2)}</td><td>${fdate(t.fecha_inicio)}</td><td>${t.fecha_fin?`<span class="muted">baja ${fdate(t.fecha_fin)}</span>`:"activa"}</td><td class="num">${usd(c,2)}</td><td>${t.fecha_fin?"":`<button class="btn" style="padding:2px 8px;font-size:.75rem" onclick="endTool('${t.id}')">Dar de baja</button>`}</td></tr>`;}).join("")||`<tr><td colspan="7" class="muted">Sin herramientas. Agrégalas con "+ Herramienta".</td></tr>`)+`</table>`;
+  }
+  const un=D.payments.filter(p=>!p.sale_id);
+  $("t-unas").innerHTML=`<tr><th>Fecha</th><th>Contacto</th><th class="num">Monto</th><th>Método</th></tr>`+
+    (un.map(p=>`<tr class="click" onclick="journey('${p.contact_id}')"><td>${fdate(p.fecha)}</td><td>${esc(C[p.contact_id]?.nombre||C[p.contact_id]?.email||"—")}</td><td class="num">${usd(p.monto_bruto,2)}</td><td>${metPill(p)}</td></tr>`).join("")||`<tr><td colspan="4" class="muted">Todo asignado.</td></tr>`);
+}
+
+// ---------------------------------------------------------------- CLOSERS
+function renderClosers(x){
+  renderAgenda(x);
+  const ap=D.appointments.filter(a=>x.inR(a.scheduled_at||a.booked_at)&&x.fOk(a.funnel_id)&&x.cOk(a.contact_id));
+  const ss=D.sales.filter(s=>isHT(s)&&x.inR(s.fecha_venta)&&x.fOk(s.funnel_id)&&x.cOk(s.contact_id)&&!["cancelada","reembolsada"].includes(s.estado));
+  const ids=uniq([...ap.map(a=>a.closer_id||"sin_asignar"),...ss.map(s=>s.closer_id||"sin_asignar")]);
+  const rows=ids.map(id=>{
+    const a=ap.filter(z=>(z.closer_id||"sin_asignar")===id), s=ss.filter(z=>(z.closer_id||"sin_asignar")===id);
+    const asis=uniq(a.filter(z=>z.estado==="asistio").map(z=>z.contact_id)), ns=uniq(a.filter(z=>z.estado==="no_show").map(z=>z.contact_id)).filter(c=>!asis.includes(c));
+    const cob=sum(s,z=>z._bruto); const pctc=CL[id]?.comision_pct??0;
+    return {id,n:uniq(a.map(z=>z.contact_id)).length,asis:asis.length,ns:ns.length,seg:a.filter(z=>z.resultado==="seguimiento").length,v:s.length,contr:sum(s,"valor_total"),cob,saldo:sum(s,z=>z._saldo),com:sum(s,z=>z._b1)*pctc/100,pctc};
+  }).sort((a,b)=>b.cob-a.cob);
+  $("t-closers").innerHTML=`<tr><th>Closer</th><th class="num">Leads agendados</th><th class="num">Asistieron</th><th class="num">No-show</th><th class="num">Show</th><th class="num">Seguimiento</th><th class="num">Ventas</th><th class="num">Cierre</th><th class="num">Contratado</th><th class="num">Cobrado</th><th class="num">Por cobrar</th><th class="num" title="Promedio del análisis IA de sus llamadas (form de la closer)">Score IA</th>${ROLE==="admin"?'<th class="num">Comisión (1ª cuota)</th>':''}</tr>`+
+    rows.map(r=>`<tr><td>${esc(CL[r.id]?.nombre||"Sin asignar")}</td><td class="num">${r.n}</td><td class="num">${r.asis}</td><td class="num">${r.ns}</td><td class="num">${pct(r.asis,r.asis+r.ns)}</td><td class="num">${r.seg}</td><td class="num">${r.v}</td><td class="num">${pct(r.v,r.asis)}</td><td class="num">${usd(r.contr)}</td><td class="num">${usd(r.cob)}</td><td class="num">${usd(r.saldo)}</td><td class="num">${(()=>{const nm=(CL[r.id]?.nombre||"").toLowerCase().split(" ")[0]; const rv=D.call_reviews.filter(z=>nm&&String(z.closer||"").toLowerCase().includes(nm)&&z.calificacion!=null&&x.inR(z.fecha)); return rv.length?(sum(rv,"calificacion")/rv.length).toFixed(1)+`<span class="muted">/10 · ${rv.length}</span>`:"—";})()}</td>${ROLE==="admin"?`<td class="num">${usd(r.com,2)} <span class="muted">(${r.pctc}%)</span></td>`:''}</tr>`).join("");
+  // cabecera: KPIs generales + MVP + ranking por facturación
+  const real=rows.filter(r=>r.id!=="sin_asignar");
+  const T={n:sum(rows,"n"),asis:sum(rows,"asis"),ns:sum(rows,"ns"),v:sum(rows,"v"),contr:sum(rows,"contr"),cob:sum(rows,"cob")};
+  const cli=uniq(ss.map(z=>z.contact_id)).length;
+  $("kpi-cl").innerHTML=[
+    kpi("Closers activos",fmt(real.filter(r=>r.n||r.v).length),`${fmt(T.n)} leads agendados`),
+    kpi("Ventas high-ticket",fmt(T.v),`${fmt(cli)} clientes únicos`),
+    kpi("Facturación",usd(T.contr),"contratado del periodo","hero"),
+    kpi("Cash collect",usd(T.cob),`${pct(T.cob,T.contr)} de lo facturado`),
+    kpi("AOV venta",T.v?usd(T.contr/T.v):"—","facturación / ventas"),
+    kpi("AOV cliente",cli?usd(T.contr/cli):"—","facturación / cliente"),
+    kpi("% cierre",pct(T.v,T.asis),`${fmt(T.v)} de ${fmt(T.asis)} asistidos`),
+    kpi("Show rate",pct(T.asis,T.asis+T.ns),`${fmt(T.ns)} no-show`),
+  ].join("");
+  const lb=rows.slice().sort((a,b)=>b.contr-a.contr||b.cob-a.cob||b.n-a.n);
+  const top=lb.find(r=>r.id!=="sin_asignar"&&r.contr>0);
+  const nm=id=>CL[id]?.nombre||"Sin asignar";
+  $("cl-mvp").innerHTML=top?`<span class="badge">★ Top closer del periodo</span>
+    <div class="who"><div class="av lg">${initials(nm(top.id))}</div><div><div class="nm">${esc(nm(top.id))}</div><div class="muted" style="font-size:.78rem;margin-top:4px">${pct(top.contr,T.contr)} de la facturación total</div></div></div>
+    <div class="muted" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;font-weight:800">Facturación</div><div class="big">${usd(top.contr)}</div>
+    <div class="stats"><div><b>${fmt(top.v)}</b><span>Ventas</span></div><div><b>${pct(top.v,top.asis)}</b><span>Cierre</span></div><div><b>${usd(top.cob)}</b><span>Cobrado</span></div></div>`
+    :`<span class="badge">★ Top closer</span><div class="fv-empty">Sin ventas en el periodo.</div>`;
+  $("cl-lb").innerHTML=lb.map((r,i)=>`<div class="lb-row${i===0&&r.contr>0?" first":""}"><div class="rk">${i+1}</div><div class="av${i?" dim":""}">${initials(nm(r.id))}</div>
+    <div class="lb-nm">${esc(nm(r.id))}<small>${fmt(r.v)} venta${r.v===1?"":"s"} · ${pct(r.v,r.asis)} cierre · ${fmt(r.asis)} asistidos</small></div>
+    <div class="lb-sh"><small><span>Participación</span><span>${pct(r.contr,T.contr)}</span></small><div class="bar"><div style="width:${T.contr?r.contr/T.contr*100:0}%"></div></div></div>
+    <div class="lb-amt"><b>${usd(r.contr)}</b><small>${usd(r.cob)} cobrado</small></div></div>`).join("")||`<div class="fv-empty">Sin llamadas ni ventas en el periodo.</div>`;
+  const rc=rows.filter(r=>r.cob>0);
+  barChart("ch-closer",{labels:rc.map(r=>CL[r.id]?.nombre||"Sin asignar"),data:rc.map(r=>r.cob)},"Cobrado","var(--s1)",true,true);
+  const fol=ap.filter(a=>a.resultado==="seguimiento"&&!(salesByC[a.contact_id]||[]).some(isHT));
+  const byC={}; fol.forEach(a=>{ if(!byC[a.contact_id]||a.scheduled_at>byC[a.contact_id].scheduled_at) byC[a.contact_id]=a; });
+  $("t-follow").innerHTML=`<tr><th>Lead</th><th>Closer</th><th>Llamada</th><th>Inversión declarada</th></tr>`+
+    (Object.values(byC).sort((a,b)=>(b.scheduled_at||"").localeCompare(a.scheduled_at||"")).map(a=>`<tr class="click" onclick="journey('${a.contact_id}')"><td>${esc(C[a.contact_id]?.nombre)}</td><td>${esc(CL[a.closer_id]?.nombre||"—")}</td><td>${fdate(a.scheduled_at)}</td><td class="muted">${esc(a.inversion_declarada||"—")}</td></tr>`).join("")||`<tr><td colspan="4" class="muted">Sin seguimientos abiertos.</td></tr>`);
+}
+
+// ---------------------------------------------------------------- PRODUCTOS
+function renderProductos(x){
+  const ss=D.sales.filter(s=>x.inR(s.fecha_venta)&&x.fOk(s.funnel_id)&&x.cOk(s.contact_id));
+  const g=group(ss,s=>s.product_id);
+  $("t-prod").innerHTML=`<tr><th>Producto</th><th>Tipo</th><th class="num">Unidades</th><th class="num">Activas</th><th class="num">Precio lista</th><th class="num">Contratado</th><th class="num">Ticket prom.</th><th class="num">Cobrado</th><th class="num">Por cobrar</th><th>Primera venta</th><th>Última venta</th></tr>`+
+    P.map(p=>{const s=g[p.id]||[]; if(!s.length) return ""; const act=s.filter(z=>!["cancelada","reembolsada"].includes(z.estado)); const f=s.map(z=>z.fecha_venta).sort();
+      return `<tr><td>${esc(p.nombre)}</td><td class="muted">${esc(p.tipo.replace("_"," "))}</td><td class="num">${s.length}</td><td class="num">${act.length}</td><td class="num">${usd(p.precio_lista)}</td><td class="num">${usd(sum(act,"valor_total"))}</td><td class="num">${usd(sum(act,"valor_total")/(act.length||1))}</td><td class="num">${usd(sum(act,z=>z._bruto))}</td><td class="num">${usd(sum(act,z=>z._saldo))}</td><td>${fdate(f[0])}</td><td>${fdate(f[f.length-1])}</td></tr>`;}).join("");
+  // Ruta Black (estado actual, no depende del rango)
+  const rb=D.sales.filter(s=>PR[s.product_id]?.tipo==="membresia");
+  const act=rb.filter(s=>s.estado==="activa");
+  const mrr=sum(act,s=>PR[s.product_id]?.intervalo==="anio"?s.valor_total/12:+s.valor_total);
+  const altas=rb.filter(s=>x.inR(s.fecha_venta)).length, bajas=rb.filter(s=>s.estado==="cancelada"&&x.inR(s.updated_at)).length;
+  const rbCash=sum(D.payments.filter(p=>p.estado==="pagado"&&x.inR(p.fecha)&&PR[salesById[p.sale_id]?.product_id]?.tipo==="membresia"),"monto_bruto");
+  const upg=act.filter(s=>(salesByC[s.contact_id]||[]).some(isHT)).length;
+  $("kpi-rb").innerHTML=[kpi("Miembros activos",act.length,`${altas} altas · ${bajas} bajas en el periodo`),kpi("MRR",usd(mrr),`ARR ${usd(mrr*12)}`),
+    kpi("Cobrado membresía",usd(rbCash),"pagos del periodo"),kpi("Miembros → Ruta 90",upg,pct(upg,act.length)+" de activos ya compró high-ticket")].join("");
+  const all=ss.slice().sort((a,b)=>b.fecha_venta.localeCompare(a.fecha_venta));
+  $("t-saleslist").innerHTML=`<tr><th>Fecha</th><th>Cliente</th><th>Producto</th><th>Cant.</th><th>Modalidad</th><th class="num">Valor</th><th class="num">Cobrado</th><th class="num">Saldo</th><th>Closer</th><th>Estado</th></tr>`+
+    all.map(s=>`<tr class="click" onclick="journey('${s.contact_id}')"><td>${fdate(s.fecha_venta)}</td><td>${esc(C[s.contact_id]?.nombre)}</td><td>${esc(PR[s.product_id]?.nombre)}</td><td>1</td><td>${esc(s.modalidad.replace("_"," "))}</td><td class="num">${usd(s.valor_total)}</td><td class="num">${usd(s._bruto)}</td><td class="num">${usd(s._saldo)}</td><td>${esc(CL[s.closer_id]?.nombre||"—")}</td><td>${pill(s._estado)}</td></tr>`).join("");
+}
+
+// ---------------------------------------------------------------- AGENDA, FORMS Y LLAMADAS DE CLOSERS
+const ST={proxima:["Próxima","var(--s3)"],sin_form:["Sin form","var(--crit)"],venta:["Venta","var(--good)"],seguimiento:["Seguimiento","var(--warn)"],
+  perdido:["Perdido","var(--muted)"],no_califica:["No calificó","var(--muted)"],reserva:["Reserva","var(--good)"],no_show:["No-show","var(--serious)"],reagendada:["Reagendada","var(--s2)"],cancelada:["Cancelada","var(--muted)"],asistio:["Asistió","var(--s1)"]};
+const resKey=t=>{t=String(t||"").toLowerCase(); return /no asisti|no-show/.test(t)?"no_show":/reagend/.test(t)?"reagendada":/venta/.test(t)?"venta":/reserva/.test(t)?"reserva":/seguimiento/.test(t)?"seguimiento":/no calific/.test(t)?"no_califica":/no compr|perdido/.test(t)?"perdido":null;};
+const apForms=a=>(cfByAp[a.id]||[]).slice().sort((x,y)=>String(x.fecha).localeCompare(String(y.fecha)));
+function apState(a){
+  if(a.estado==="cancelada") return "cancelada";
+  const f=apForms(a).pop(); if(f) return resKey(f.resultado)||"asistio";
+  if(a.estado==="no_show"||a.estado==="reagendada") return a.estado;
+  if(a.estado==="asistio") return a.resultado||"asistio";
+  const t=new Date(a.scheduled_at||a.booked_at).getTime();
+  return t+45*60e3>Date.now()?"proxima":"sin_form";
+}
+const hasForm=a=>!!(cfByAp[a.id]||[]).length||["asistio","no_show","reagendada"].includes(a.estado);
+const stPill=k=>`<span class="st-pill"><i style="width:7px;height:7px;border-radius:50%;background:${ST[k]?.[1]||"var(--muted)"}"></i>${ST[k]?.[0]||esc(k)}</span>`;
+const reviewFor=(cid,fecha)=>{const rv=(revByC[cid]||[]); if(!rv.length) return null; const t=new Date(fecha||Date.now()).getTime(); return rv.slice().sort((a,b)=>Math.abs(new Date(a.fecha)-t)-Math.abs(new Date(b.fecha)-t))[0];};
+let LL=[];
+function renderAgenda(x){
+  const ap=D.appointments.filter(a=>x.inR(a.scheduled_at||a.booked_at)&&x.fOk(a.funnel_id)&&x.cOk(a.contact_id));
+  LL=ap;
+  const ids=uniq(ap.map(a=>a.closer_id||"sin_asignar")).sort((a,b)=>a==="sin_asignar"?1:b==="sin_asignar"?-1:0);
+  const row=id=>{const a=ap.filter(z=>(z.closer_id||"sin_asignar")===id); const k=a.map(apState); const c=t=>k.filter(z=>z===t).length;
+    const act=a.filter(z=>z.estado!=="cancelada"); const pas=act.filter(z=>apState(z)!=="proxima");
+    const conForm=pas.filter(hasForm).length, sinForm=c("sin_form");
+    const reun=c("venta")+c("reserva")+c("seguimiento")+c("perdido")+c("no_califica")+c("asistio");
+    const fEnv=D.closer_forms.filter(f=>(f.closer_id||"sin_asignar")===id&&x.inR(f.fecha)).length;
+    return {id,asig:act.length,canc:c("cancelada"),prox:c("proxima"),pas:pas.length,conForm,sinForm,reun,ns:c("no_show"),reag:c("reagendada"),venta:c("venta")+c("reserva"),seg:c("seguimiento"),perd:c("perdido")+c("no_califica"),fEnv};};
+  const rows=ids.map(row); const T=Object.fromEntries(Object.keys(rows[0]||{}).filter(k=>k!=="id").map(k=>[k,sum(rows,k)]));
+  const tr=(r,tot)=>`<tr${tot?' class="tot"':""}><td>${tot?"Total":esc(CL[r.id]?.nombre||"Sin asignar")}</td><td class="num">${r.asig}</td><td class="num">${r.prox}</td><td class="num">${r.pas}</td><td class="num">${r.conForm}</td><td class="num" style="color:${r.sinForm?"#ff8a83":"inherit"};font-weight:${r.sinForm?800:400}">${r.sinForm}</td><td class="num">${pct(r.conForm,r.pas)}</td><td class="num">${r.reun}</td><td class="num">${r.ns}</td><td class="num">${r.reag}</td><td class="num">${r.canc}</td><td class="num">${r.venta}</td><td class="num">${r.seg}</td><td class="num">${r.perd}</td><td class="num">${r.fEnv}</td></tr>`;
+  $("t-agenda").innerHTML=`<tr><th>Closer</th><th class="num" title="Citas activas asignadas (sin canceladas)">Asignadas</th><th class="num" title="Aún no llega la hora">Próximas</th><th class="num">Ya pasaron</th><th class="num">Con form</th><th class="num">Sin form</th><th class="num">% forms</th><th class="num" title="Asistieron (venta, seguimiento, perdido, no calificó)">Se reunieron</th><th class="num">No-show</th><th class="num">Reagendadas</th><th class="num">Canceladas</th><th class="num">Ventas</th><th class="num">Seguim.</th><th class="num">Perdido</th><th class="num" title="Forms enviados en el periodo (incluye reenvíos y forms sin cita)">Forms enviados</th></tr>`+
+    (rows.length?rows.map(r=>tr(r)).join("")+tr(T,true):`<tr><td colspan="15" class="muted">Sin citas en el periodo.</td></tr>`);
+  const sel=$("ll-cl"), cur=sel.value; sel.innerHTML=`<option value="">Todas las closers</option>`+ids.map(id=>`<option value="${id}">${esc(CL[id]?.nombre||"Sin asignar")}</option>`).join(""); sel.value=cur;
+  renderLlamadas();
+}
+function renderLlamadas(){
+  const cl=$("ll-cl").value, st=$("ll-st").value;
+  const rows=LL.filter(a=>(!cl||(a.closer_id||"sin_asignar")===cl)).map(a=>({a,k:apState(a)}))
+    .filter(r=>!st||r.k===st||(st==="perdido"&&r.k==="no_califica")||(st==="venta"&&r.k==="reserva"))
+    .sort((p,q)=>String(q.a.scheduled_at||q.a.booked_at).localeCompare(String(p.a.scheduled_at||p.a.booked_at)));
+  $("t-llamadas").innerHTML=`<tr><th>Cita</th><th>Lead</th><th>Closer</th><th>Estado</th><th>Justificación de la closer</th><th class="num">Score IA</th></tr>`+
+    (rows.map(({a,k})=>{const f=apForms(a).pop(); const rv=reviewFor(a.contact_id,f?.fecha||a.scheduled_at);
+      return `<tr class="click" onclick="openCall('${a.id}')"><td>${fdt(a.scheduled_at||a.booked_at)}</td><td><b>${esc(C[a.contact_id]?.nombre||"—")}</b></td><td>${esc(CL[a.closer_id]?.nombre?.split(" ")[0]||(CL[a.closer_id]?"":"Sin asignar"))}</td><td>${stPill(k)}${apForms(a).length>1?` <span class="muted" style="font-size:.7rem">${apForms(a).length} forms</span>`:""}</td><td class="muted" style="max-width:380px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(f?.justificacion||"")}</td><td class="num">${rv?.calificacion!=null?`<b style="color:var(--neon)">${rv.calificacion}</b>/10`:"—"}</td></tr>`;}).join("")||`<tr><td colspan="6" class="muted">Sin llamadas para este filtro.</td></tr>`);
+}
+function openCall(apId){
+  const a=D.appointments.find(z=>z.id===apId); if(!a) return; const c=C[a.contact_id]||{}; const k=apState(a);
+  const fs=apForms(a); const f=fs[fs.length-1]; const rv=reviewFor(a.contact_id,f?.fecha||a.scheduled_at); const j=rv?.analisis_json||{};
+  const T=(l,v,q)=>v?`<div class="lbl">${l}</div><div class="txt${q?" quote":""}">${esc(v)}</div>`:"";
+  const url=u=>/^https?:\/\//.test(u||"")?u:null;
+  const grab=url(f?.grabacion)||url(rv?.grabacion);
+  const perfil=Object.entries(c.perfil||{}).filter(([,v])=>v!=null&&v!=="").slice(0,10);
+  const otros=(cfByC[a.contact_id]||[]).filter(z=>!fs.includes(z));
+  $("modal-body").innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><h2>${esc(c.nombre||"Lead")}</h2>
+      <div class="muted" style="font-size:.8rem">${esc(c.email||"")}${c.telefono?" · "+esc(c.telefono):""} · cita ${fdt(a.scheduled_at||a.booked_at)} · <b style="color:var(--neon)">${esc(CL[a.closer_id]?.nombre||"Sin closer")}</b></div></div>
+      <div>${stPill(k)}</div></div>
+    <div class="cp">
+      <div style="display:grid;gap:16px;align-content:start">
+        <div class="box"><h4>Datos de la llamada</h4>
+          ${f?`<div class="lbl">Resultado (form de la closer)</div><div class="txt"><b>${esc(f.resultado||"—")}</b> <span class="muted" style="font-size:.75rem">· ${fdt(f.fecha)}</span></div>`:`<div class="txt muted">${k==="proxima"?"La cita aún no ocurre.":"La closer todavía no llena el form de resultado."}</div>`}
+          ${T("Justificación",f?.justificacion,true)}
+          ${f?.valor_total||f?.cobrado_hoy?`<div class="lbl">Venta</div><div class="txt">${f.valor_total?usd(f.valor_total)+" total":""}${f.cobrado_hoy?" · "+usd(f.cobrado_hoy)+" hoy":""}${f.plazo?" · "+esc(f.plazo):""}${f.metodo?" · "+esc(f.metodo):""}</div>`:""}
+          ${f?.fecha_seguimiento?`<div class="lbl">Fecha de seguimiento</div><div class="txt">${fdate(f.fecha_seguimiento)}</div>`:""}
+          ${T("Nota del lead al agendar",a.notas)}
+          ${grab?`<a class="btn" style="display:block;text-align:center;margin-top:14px" href="${esc(grab)}" target="_blank" rel="noopener">▶ Ver grabación</a>`:`<div class="note">Sin link de grabación en el form.</div>`}
+          ${fs.length>1?`<div class="lbl">Forms de esta cita</div>${fs.map(z=>`<div class="txt" style="font-size:.78rem">• ${fdt(z.fecha)} · ${esc(z.resultado||"")}</div>`).join("")}`:""}
+        </div>
+        <div class="box"><h4>Métricas IA</h4>${rv?`<div class="met"><div><span class="lbl">Score lead</span><b style="color:var(--neon)">${rv.calificacion??"—"}<span class="muted" style="font-size:.9rem">/10</span></b></div><div><span class="lbl">Termómetro</span><b style="color:var(--warn)">${rv.termometro!=null?rv.termometro+"%":"—"}</b></div></div>${j.confianza?`<div class="note">Confianza del análisis: ${esc(j.confianza)}</div>`:""}`:`<div class="txt muted">Sin análisis IA para esta llamada. Se genera cuando el form llega al escenario de Make (DeepSeek); sin transcript el análisis se basa solo en la justificación.</div>`}</div>
+        ${perfil.length?`<div class="box"><h4>Perfil del lead</h4>${perfil.map(([kk,v])=>`<div class="lbl">${esc(kk.replace(/_/g," "))}</div><div class="txt" style="font-size:.8rem">${esc(String(v))}</div>`).join("")}</div>`:""}
+      </div>
+      <div style="display:grid;gap:16px;align-content:start">
+        ${rv?`<div class="box hl"><h4>🎯 Radiografía del lead</h4>${T("Perfil y situación",j.perfil)}<div class="two"><div>${T("Nivel de consciencia",j.nivel_consciencia)}</div><div>${T("Ángulo / gap",j.angulo_gap)}</div></div>${T("Valor de la oferta para el lead",j.valor_oferta)}${T("Frase textual del dolor",j.frase_dolor,true)}</div>
+        <div class="two"><div class="box red"><h4>🔪 Autopsia (objeciones)</h4>${T("Objeción raíz",j.objecion_raiz)}${T("Fricciones",j.fricciones)}${T("Coherencia con el resultado",j.coherencia_resultado)}${T("Alertas de cumplimiento",j.alertas_cumplimiento)}</div>
+          <div class="box"><h4>🚀 Plan de acción</h4>${T("Diagnóstico final",j.diagnostico_final)}${T("Siguientes pasos",j.siguientes_pasos)}${T("Mejoras para la closer",j.mejoras_closer)}</div></div>
+        ${!Object.keys(j).length&&rv.analisis_ia?`<div class="box"><h4>Análisis IA</h4><div class="txt">${esc(rv.analisis_ia)}</div></div>`:""}`
+        :`<div class="box"><h4>Contexto</h4><div class="txt muted">Esta llamada aún no tiene análisis IA.</div>${T("Etiquetas",(c.tags||[]).slice(0,12).join(" · "))}</div>`}
+        ${f?.transcript?`<div class="box"><h4>Transcript</h4><details><summary style="cursor:pointer;color:var(--neon);font-size:.8rem">Ver transcript (${fmt(f.transcript.length)} caracteres)</summary><div class="txt" style="font-size:.78rem;margin-top:8px;max-height:320px;overflow:auto">${esc(f.transcript)}</div></details></div>`:""}
+        ${otros.length?`<div class="box"><h4>Otros forms de este lead</h4>${otros.map(z=>`<div class="txt" style="font-size:.8rem">• ${fdt(z.fecha)} · ${esc(z.resultado||"")} · ${esc(CL[z.closer_id]?.nombre?.split(" ")[0]||"")}${z.justificacion?` — <span class="muted">${esc(z.justificacion)}</span>`:""}</div>`).join("")}</div>`:""}
+      </div>
+    </div>
+    <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:8px"><button class="btn" onclick="journey('${a.contact_id}')">Ver journey completo</button><button class="btn" onclick="closeModal()">Cerrar</button></div>`;
+  $("modal").classList.add("on");
+}
+
+// ---------------------------------------------------------------- CLIENTES, CONTRATOS Y ACCESOS
+const CURSO_DE={"ruta90":"Ruta 90","ruta-black-mensual":"Ruta Black","ruta-black-anual":"Ruta Black"};
+const accesoDe=(id,curso)=>(accByC[id]||[]).find(a=>a.producto===curso);
+const CEST={firmado:["var(--good)","Firmado"],enviado:["var(--warn)","Enviado · sin firma"],anulado:["var(--muted)","Anulado"]};
+function contratoPill(id){
+  const k=(contrByC[id]||[]).filter(c=>c.estado!=="anulado").sort((a,b)=>String(b.fecha_envio).localeCompare(String(a.fecha_envio)))[0];
+  if(!k) return `<span class="pill"><i style="background:var(--crit)"></i>Sin contrato</span>`;
+  const [c,l]=CEST[k.estado]; return `<span class="pill" title="${esc(k.medio||"")} · ${fdate(k.fecha_envio)}"><i style="background:${c}"></i>${l}</span>`+(k.url?` <a href="${esc(k.url)}" target="_blank" rel="noopener" style="color:var(--neon);font-size:.75rem">ver</a>`:"");
+}
+const accPill=a=>!D.course_access.length?`<span class="pill"><i style="background:var(--muted)"></i>Sin sincronizar</span>`:a?(a.activo?`<span class="pill" title="desde ${fdate(a.desde)}"><i style="background:var(--good)"></i>Con acceso</span>`:`<span class="pill" title="quitado ${fdate(a.hasta)}"><i style="background:var(--muted)"></i>Acceso quitado</span>`):`<span class="pill"><i style="background:var(--crit)"></i>Sin acceso</span>`;
+function renderAcceso(){
+  const sync=D.course_access.reduce((m,a)=>a.visto_at>m?a.visto_at:m,"");
+  const ht=D.sales.filter(s=>isHT(s)&&!["cancelada","reembolsada"].includes(s.estado));
+  const rows=ht.map(s=>{const a=accesoDe(s.contact_id,"Ruta 90"); const k=(contrByC[s.contact_id]||[]).filter(c=>c.estado!=="anulado");
+    const al=[]; if(!k.length) al.push("Sin contrato"); else if(!k.some(c=>c.estado==="firmado")) al.push("Contrato sin firmar");
+    if(D.course_access.length&&s._bruto>0&&!a?.activo) al.push("Pagó y no tiene acceso"); if(a?.activo&&s._estado==="vencido") al.push("Acceso con pago vencido");
+    return {s,a,k,al};}).sort((x,y)=>y.al.length-x.al.length||String(y.s.fecha_venta).localeCompare(String(x.s.fecha_venta)));
+  const f=$("acc-f").value;
+  const vis=rows.filter(r=>!f||(f==="alerta"&&r.al.length)||(f==="sin_contrato"&&!r.k.length)||(f==="sin_acceso"&&r.al.includes("Pagó y no tiene acceso"))||(f==="vencido"&&r.al.includes("Acceso con pago vencido")));
+  const firm=rows.filter(r=>r.k.some(c=>c.estado==="firmado")).length;
+  $("kpi-acc").innerHTML=[
+    kpi("Clientes high-ticket",fmt(rows.length),`${fmt(rows.filter(r=>r.a?.activo).length)} con acceso a Ruta 90`,"hero"),
+    kpi("Pagaron y sin acceso",fmt(rows.filter(r=>r.al.includes("Pagó y no tiene acceso")).length),"dar acceso en GHL"),
+    kpi("Contratos firmados",`${fmt(firm)} / ${fmt(rows.length)}`,`${fmt(rows.filter(r=>!r.k.length).length)} sin contrato registrado`),
+    kpi("Acceso con pago vencido",fmt(rows.filter(r=>r.al.includes("Acceso con pago vencido")).length),sync?`accesos al ${fdt(sync)}`:"accesos aún sin sincronizar"),
+  ].join("");
+  $("t-acc").innerHTML=`<tr><th>Cliente</th><th>Venta</th><th>Closer</th><th class="num">Valor</th><th class="num">Saldo</th><th>Cobro</th><th>Contrato</th><th>Acceso Ruta 90</th><th>Alertas</th><th></th></tr>`+
+    (vis.map(({s,a,al})=>`<tr><td><a href="#" onclick="journey('${s.contact_id}');return false" style="color:var(--text);font-weight:700">${esc(C[s.contact_id]?.nombre||"—")}</a></td><td>${fdate(s.fecha_venta)}<div class="muted" style="font-size:.72rem">${esc(s.modalidad.replace("_"," "))}</div></td><td>${esc(CL[s.closer_id]?.nombre||"—")}</td><td class="num">${usd(s.valor_total)}</td><td class="num">${usd(s._saldo)}</td><td>${pill(s._estado)}</td><td>${contratoPill(s.contact_id)}</td><td>${accPill(a)}</td><td style="font-size:.75rem;color:${al.length?"#ff8a83":"var(--muted)"}">${al.join(" · ")||"OK"}</td><td>${ROLE==="admin"?`<button class="btn" style="padding:3px 9px;font-size:.72rem" onclick="openContract('${s.contact_id}','${s.id}')">Contrato</button>`:""}</td></tr>`).join("")||`<tr><td colspan="10" class="muted">Sin clientes para este filtro.</td></tr>`);
+  // Ruta Black
+  const rb=D.sales.filter(s=>PR[s.product_id]?.tipo==="membresia"); const rbIds=new Set(rb.map(s=>s.contact_id));
+  $("t-rb").innerHTML=`<tr><th>Miembro</th><th>Desde</th><th>Suscripción</th><th>Acceso biblioteca</th></tr>`+
+    rb.sort((a,b)=>String(b.fecha_venta).localeCompare(String(a.fecha_venta))).map(s=>{const a=accesoDe(s.contact_id,"Ruta Black"); const bad=D.course_access.length&&(s.estado==="activa")!==!!a?.activo;
+      return `<tr class="click" onclick="journey('${s.contact_id}')"><td>${esc(C[s.contact_id]?.nombre||"—")}</td><td>${fdate(s.fecha_venta)}</td><td>${s.estado==="activa"?pill("suscripcion"):pill("cancelada")}</td><td>${accPill(a)}${bad?' <span style="color:#ff8a83;font-size:.72rem">no coincide</span>':""}</td></tr>`;}).join("");
+  // accesos sin venta
+  const orph=D.course_access.filter(a=>a.activo&&!(a.contact_id&&(salesByC[a.contact_id]||[]).some(s=>CURSO_DE[s.product_id]===a.producto)));
+  $("t-orph").innerHTML=`<tr><th>Contacto</th><th>Curso</th><th>Desde</th></tr>`+(orph.map(a=>`<tr${a.contact_id?` class="click" onclick="journey('${a.contact_id}')"`:""}><td>${esc(C[a.contact_id]?.nombre||"Contacto GHL "+a.ghl_contact_id.slice(0,6)+"… (no está en la base)")}</td><td>${esc(a.producto)}</td><td>${fdate(a.desde)}</td></tr>`).join("")||`<tr><td colspan="3" class="muted">Ninguno.</td></tr>`);
+}
+function openContract(cid,saleId,kid){
+  const k=kid?D.contracts.find(z=>z.id===kid):null; const ss=salesByC[cid]||[]; const prev=(contrByC[cid]||[]);
+  $("modal-body").innerHTML=`<h2>${k?"Editar":"Registrar"} contrato</h2><p class="muted" style="font-size:.82rem;margin-bottom:14px">${esc(C[cid]?.nombre||"")} · registra cada contrato que le entregas al cliente y su estado de firma.</p>
+   ${prev.length&&!k?`<div class="note" style="margin:-6px 0 12px">Ya registrados: ${prev.map(p=>`<a href="#" style="color:var(--neon)" onclick="openContract('${cid}','','${p.id}');return false">${fdate(p.fecha_envio)} · ${CEST[p.estado][1]}</a>`).join(" · ")}</div>`:""}
+   <div class="form"><label style="grid-column:1/-1">Venta<select id="k-s" class="sel"><option value="">— sin venta —</option>${ss.map(s=>`<option value="${s.id}" ${(k?.sale_id||saleId)===s.id?"selected":""}>${esc(PR[s.product_id]?.nombre)} · ${fdate(s.fecha_venta)} · ${usd(s.valor_total)}</option>`).join("")}</select></label>
+   <label>Fecha de entrega<input id="k-f" class="sel" type="date" value="${k?.fecha_envio||today()}"></label>
+   <label>Medio<select id="k-m" class="sel">${["Email","WhatsApp","Firma electrónica","En persona","Otro"].map(o=>`<option ${k?.medio===o?"selected":""}>${o}</option>`).join("")}</select></label>
+   <label>Estado<select id="k-e" class="sel">${["enviado","firmado","anulado"].map(o=>`<option value="${o}" ${k?.estado===o?"selected":""}>${CEST[o][1]}</option>`).join("")}</select></label>
+   <label>Fecha de firma<input id="k-ff" class="sel" type="date" value="${k?.fecha_firma||""}"></label>
+   <label style="grid-column:1/-1">Link del contrato (PDF / firmado)<input id="k-u" class="sel" value="${esc(k?.url||"")}" placeholder="https://…"></label>
+   <label style="grid-column:1/-1">Notas<input id="k-n" class="sel" value="${esc(k?.notas||"")}"></label></div>
+   <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" onclick="saveContract('${cid}','${k?.id||""}')">Guardar</button></div>`;
+  $("modal").classList.add("on");
+}
+async function saveContract(cid,kid){
+  const est=$("k-e").value; const row={contact_id:cid,sale_id:$("k-s").value||null,producto:PR[salesById[$("k-s").value]?.product_id]?.nombre||null,fecha_envio:$("k-f").value,medio:$("k-m").value,estado:est,
+    fecha_firma:$("k-ff").value||(est==="firmado"?today():null),url:$("k-u").value.trim()||null,notas:$("k-n").value.trim()||null};
+  if(row.url&&!/^https?:\/\//i.test(row.url)) return alert("El link debe empezar con https://");
+  if(LIVE){ const q=kid?sb.from("contracts").update(row).eq("id",kid):sb.from("contracts").insert(row); const {error}=await q; if(error) return alert(error.message); await load(); }
+  else { if(kid) Object.assign(D.contracts.find(z=>z.id===kid),row); else D.contracts.push({...row,id:crypto.randomUUID()}); index(); }
+  closeModal(); render();
+}
+async function syncGHL(){
+  const b=$("btn-sync"); b.disabled=true; b.textContent="Sincronizando…";
+  try{ const r=await fetch(CFG.SUPABASE_URL+"/functions/v1/ghl-sync?days=7",{method:"POST",headers:{apikey:CFG.SUPABASE_ANON_KEY,"content-type":"application/json"},body:"{}"});
+    const j=await r.json(); if(!j.ok) alert("No se pudo sincronizar: "+(j.error||r.status)); await load(); render(); }
+  catch(e){ alert("No se pudo sincronizar: "+e.message); }
+  b.disabled=false; b.textContent="⟳ Sincronizar Stripe";
+}
+
+// ---------------------------------------------------------------- LEADS & JOURNEY
+function stageOf(id){
+  if((salesByC[id]||[]).some(isHT)) return ["compro","Compró","var(--good)"];
+  if((salesByC[id]||[]).length) return ["miembro","Miembro RB","var(--s1)"];
+  if((apptsByC[id]||[]).some(a=>a.estado==="asistio")) return ["asistio","Asistió","var(--s3)"];
+  if((apptsByC[id]||[]).length) return ["agendo","Agendó","var(--s2)"];
+  if((evByC[id]||[]).some(e=>e.tipo==="diag_completado")) return ["diag","Diagnóstico","var(--muted)"];
+  return ["lead","Lead","#55545a"];
+}
+function renderClientes(){
+  const x=ctx(); const q=$("q").value.trim().toLowerCase(), st=$("q-stage").value;
+  const qd=q.replace(/\D/g,"");
+  let list=D.contacts.filter(c=>x.cOk(c.id)&&(x.fu==="all"||(evByC[c.id]||[]).some(e=>e.funnel_id===x.fu)||(salesByC[c.id]||[]).some(s=>s.funnel_id===x.fu))&&(evByC[c.id]||[]).some(e=>x.inR(e.occurred_at)));
+  if(q) list=list.filter(c=>(c.nombre||"").toLowerCase().includes(q)||(c.email||"").toLowerCase().includes(q)||(qd.length>=4&&(c.telefono||"").replace(/\D/g,"").includes(qd)));
+  if(st) list=list.filter(c=>stageOf(c.id)[0]===st);
+  const rank={compro:5,miembro:4,asistio:3,agendo:2,diag:1,lead:0};
+  list.sort((a,b)=>rank[stageOf(b.id)[0]]-rank[stageOf(a.id)[0]]||(b.first_seen_at||"").localeCompare(a.first_seen_at||""));
+  $("q-count").textContent=`${fmt(list.length)} contactos`;
+  $("t-contacts").innerHTML=`<tr><th>Nombre</th><th>Contacto</th><th>Etapa</th><th>Primer toque</th><th>Origen</th><th>Funnel de entrada</th><th class="num">Toques</th><th class="num">Comprado</th></tr>`+
+    list.slice(0,500).map(c=>{const [,l,col]=stageOf(c.id); return `<tr class="click" onclick="journey('${c.id}')"><td>${esc(c.nombre||"(sin nombre)")}</td><td class="muted">${esc(c.email||c.telefono||"—")}</td><td><span class="pill"><i style="background:${col}"></i>${l}</span></td><td>${fdate(c.first_seen_at)}</td><td>${esc(srcOf(c))}</td><td class="muted">${esc(F[c.first_funnel_id]?.nombre||"—")}</td><td class="num">${(evByC[c.id]||[]).length}</td><td class="num">${usd(sum(salesByC[c.id]||[],"valor_total"))}</td></tr>`;}).join("")+
+    (list.length>500?`<tr><td colspan="8" class="muted">Mostrando 500 de ${fmt(list.length)} · usa el buscador</td></tr>`:"");
+}
+const EVL={diag_iniciado:"Inició diagnóstico",diag_completado:"Completó diagnóstico",registro_webinar:"Se registró al webinar",asistio_webinar:"Asistió al webinar",form_evaluacion:"Llenó evaluación",calificado:"Calificado",descalificado:"Descalificado",cita_agendada:"Agendó llamada",cita_asistida:"Asistió a la llamada",no_show:"No asistió",reagendada:"Reagendó",venta:"Compró",pago:"Pago recibido",reembolso:"Reembolso",membresia_alta:"Alta en membresía",membresia_baja:"Baja de membresía",onboarding_diagnostico:"Llenó diagnóstico 1 a 1",sesion1_agendada:"Agendó sesión 1 con Mercedes",ig_entrada:"Clic al link del DM (IG, palabra clave)",ig_link_enviado:"Recibió el link (IG)",ig_click:"Clic al link del diagnóstico (IG)"};
+const EVC={venta:"var(--good)",pago:"var(--good)",cita_asistida:"var(--s3)",cita_agendada:"var(--s2)",no_show:"var(--crit)",diag_completado:"var(--s1)",membresia_alta:"var(--s1)"};
+function journey(id){
+  const c=C[id]; if(!c) return;
+  const ev=(evByC[id]||[]).slice().sort((a,b)=>a.occurred_at.localeCompare(b.occurred_at));
+  const ss=salesByC[id]||[]; const ap=(apptsByC[id]||[]).slice().sort((a,b)=>(a.scheduled_at||"").localeCompare(b.scheduled_at||""));
+  const det=e=>{const d=e.data||{}; const parts=[]; if(F[e.funnel_id]) parts.push(F[e.funnel_id].nombre); if(e.source) parts.push("origen: "+e.source); if(d.ruta) parts.push("ruta: "+d.ruta); if(d.resultado) parts.push("resultado: "+d.resultado); if(d.closer) parts.push("closer: "+(CL[d.closer]?.nombre||d.closer)); if(d.monto) parts.push(usd(d.monto)); if(d.modalidad) parts.push(d.modalidad.replace("_"," ")); return parts.join(" · ");};
+  const perfil=c.perfil||{};
+  const flat=(o,p="")=>Object.entries(o).flatMap(([k,v])=>v&&typeof v==="object"?flat(v,p+k+" › "):[[p+k,v]]);
+  $("modal-body").innerHTML=`
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h2>${esc(c.nombre||"(sin nombre)")}</h2>
+    <div class="muted" style="font-size:.85rem">${esc([c.email,c.telefono,c.pais].filter(Boolean).join(" · "))}</div></div><button class="btn" onclick="closeModal()">Cerrar</button></div>
+    <div class="grid k6" style="margin:16px 0">${kpi("Etapa",stageOf(id)[1])}${kpi("Primer toque",fdate(c.first_seen_at),esc(srcOf(c))+(c.first_campaign?" · "+esc(c.first_campaign):""))}${kpi("Comprado",usd(sum(ss,"valor_total")),ss.map(s=>PR[s.product_id]?.nombre).join(", ")||"—")}${kpi("Pagado",usd(sum(ss,s=>s._bruto)),"saldo "+usd(sum(ss,s=>s._saldo)))}</div>
+    <div class="grid c2"><div><div class="sec" style="margin-top:0">Recorrido</div><div class="tl">${ev.map(e=>`<div class="it" style="--dot:${EVC[e.tipo]||"var(--muted)"}"><div class="t">${fdt(e.occurred_at)}</div><div class="h">${EVL[e.tipo]||esc(e.tipo)}</div><div class="muted" style="font-size:.78rem">${esc(det(e))}</div></div>`).join("")||'<div class="muted">Sin eventos</div>'}</div></div>
+    <div>${ap.length?`<div class="sec" style="margin-top:0">Llamadas</div>${ap.map(a=>`<div class="card" style="padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between"><b>${fdt(a.scheduled_at)}</b><span class="pill">${esc(a.estado)}${a.resultado?" · "+esc(a.resultado):""}</span></div><div class="muted" style="font-size:.78rem">${esc(CL[a.closer_id]?.nombre||"sin closer")} · ${esc(a.inversion_declarada||"")}</div>${a.notas?`<div style="font-size:.8rem;margin-top:6px;color:var(--text-2)">${esc(a.notas)}</div>`:""}</div>`).join("")}`:""}
+    ${ss.length?`<div class="sec">Compras y pagos</div>${ss.map(s=>`<div class="card" style="padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between"><b>${esc(PR[s.product_id]?.nombre)}</b>${pill(s._estado)}</div><div class="muted" style="font-size:.78rem">${fdate(s.fecha_venta)} · ${esc(s.modalidad.replace("_"," "))} · valor ${usd(s.valor_total)} · saldo ${usd(s._saldo)}${s._next?.vence?" · próxima "+fdate(s._next.vence):""}</div>${(paysBySale[s.id]||[]).map(p=>`<div style="font-size:.8rem;margin-top:4px">• ${fdate(p.fecha)} — ${usd(p.monto_bruto,2)} · ${METODO[metOf(p)]} ${p.estado!=="pagado"?pill(p.estado):""}</div>`).join("")}</div>`).join("")}`:""}
+    ${(revByC[id]||[]).length?`<div class="sec">Form de la closer + análisis IA</div>${(revByC[id]||[]).slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).map(r=>`<div class="card" style="padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(r.resultado||"—")}</b><span class="muted" style="font-size:.75rem">${fdt(r.fecha)} · ${esc(r.closer||"")}</span></div>
+      <div style="font-size:.8rem;margin-top:6px">${r.calificacion!=null?`Score lead <b style="color:var(--neon)">${r.calificacion}/10</b> · `:""}${r.termometro!=null?`Termómetro <b>${r.termometro}%</b> · `:""}${r.monto?"Valor "+esc(r.monto)+" · ":""}${r.plazo?esc(r.plazo)+" · ":""}${r.medio_pago?esc(r.medio_pago):""}</div>
+      ${r.justificacion?`<div class="muted" style="font-size:.78rem;margin-top:6px">${esc(r.justificacion)}</div>`:""}
+      ${/^https?:\/\//.test(r.grabacion||"")?`<a href="${esc(r.grabacion)}" target="_blank" rel="noopener" style="color:var(--neon);font-size:.78rem">▶ Grabación</a>`:""}
+      ${r.analisis_ia?`<details style="margin-top:6px"><summary style="cursor:pointer;font-size:.78rem;color:var(--neon)">Análisis IA</summary><div style="white-space:pre-wrap;font-size:.78rem;margin-top:6px;color:var(--text-2)">${esc(r.analisis_ia)}</div></details>`:""}</div>`).join("")}`:""}
+    <div class="sec">Contrato y accesos</div><div class="card" style="padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div>${contratoPill(id)}</div>${ROLE==="admin"?`<button class="btn" style="padding:3px 9px;font-size:.72rem" onclick="openContract('${id}','')">+ Contrato</button>`:""}</div>
+      ${(contrByC[id]||[]).map(k=>`<div style="font-size:.78rem;margin-top:6px">• ${fdate(k.fecha_envio)} · ${esc(k.medio||"")} · ${CEST[k.estado][1]}${k.fecha_firma?" el "+fdate(k.fecha_firma):""}${ROLE==="admin"?` <a href="#" style="color:var(--neon)" onclick="openContract('${id}','','${k.id}');return false">editar</a>`:""}</div>`).join("")}
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><span class="muted" style="font-size:.75rem">Ruta 90</span>${accPill(accesoDe(id,"Ruta 90"))}<span class="muted" style="font-size:.75rem">Ruta Black</span>${accPill(accesoDe(id,"Ruta Black"))}</div></div>
+    ${Object.keys(perfil).length?`<div class="sec">Perfil</div><table>${flat(perfil).map(([k,v])=>`<tr><td class="muted" style="width:40%">${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</table>`:""}</div></div>`;
+  $("modal").classList.add("on");
+}
+function closeModal(){ $("modal").classList.remove("on"); }
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeModal(); });
+
+// ---------------------------------------------------------------- REGISTRO MANUAL (admin)
+function openPay(){
+  const open=D.sales.filter(s=>s._saldo>0).sort((a,b)=>(C[a.contact_id]?.nombre||"").localeCompare(C[b.contact_id]?.nombre||""));
+  $("modal-body").innerHTML=`<h2>Registrar pago manual</h2><p class="muted" style="font-size:.82rem;margin-bottom:14px">Cuotas posteriores pagadas por Zelle, transferencia, PayPal, efectivo o con un link directo de Stripe creado fuera de GHL. Los cobros con links de Stripe de GHL entran solos: no los registres aquí. No repitas el cobro inicial que la closer ya cargó en el form.</p>
+   <div class="form"><label style="grid-column:1/-1">Venta<select id="p-sale" class="sel">${open.map(s=>`<option value="${s.id}">${esc(C[s.contact_id]?.nombre)} — ${esc(PR[s.product_id]?.nombre)} · saldo ${usd(s._saldo)}</option>`).join("")}</select></label>
+   <label>Monto (USD)<input id="p-monto" class="sel" type="number" step="0.01"></label><label>Fecha<input id="p-fecha" class="sel" type="date" value="${today()}"></label>
+   <label>Método<select id="p-met" class="sel"><option value="zelle">Zelle</option><option value="transferencia">Transferencia</option><option value="paypal">PayPal</option><option value="efectivo">Efectivo</option><option value="otro">Otro</option><option value="stripe">Stripe · link directo (fuera de GHL)</option></select></label><label>Comisión/fee<input id="p-fee" class="sel" type="number" step="0.01" value="0"></label></div>
+   <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" onclick="savePay()">Guardar</button></div>`;
+  $("modal").classList.add("on");
+}
+async function savePay(){
+  const s=salesById[$("p-sale").value]; const monto=+$("p-monto").value; if(!s||!(monto>0)) return alert("Monto inválido");
+  const row={sale_id:s.id,contact_id:s.contact_id,fecha:$("p-fecha").value+"T12:00:00-05:00",monto_bruto:monto,fee:+$("p-fee").value||0,metodo:$("p-met").value,origen:"manual",estado:"pagado"};
+  if(LIVE){ const {error}=await sb.from("payments").insert(row); if(error) return alert(error.message);
+    await sb.from("events").insert({contact_id:s.contact_id,funnel_id:s.funnel_id,tipo:"pago",occurred_at:row.fecha,origen:"manual",data:{monto,metodo:row.metodo}}); await load(); }
+  else { D.payments.push({...row,id:crypto.randomUUID()}); index(); }
+  closeModal(); render();
+}
+// Venta registrada fuera del form de la closer (p. ej. pagada por Zelle o transferencia)
+function openSale(){
+  const cs=D.contacts.slice().sort((a,b)=>(a.nombre||"").localeCompare(b.nombre||""));
+  $("modal-body").innerHTML=`<h2>Registrar venta</h2><p class="muted" style="font-size:.82rem;margin-bottom:14px">Solo para ventas que NO entraron por el form "Resultado de llamada" de GHL. Si la cobraste por Stripe no la registres: llega sola desde Stripe.</p>
+   <div class="form"><label style="grid-column:1/-1">Cliente (busca por nombre o correo; si no existe, escribe nombre y correo nuevos)<input id="v-c" class="sel" list="v-cl" placeholder="Nombre · correo"><datalist id="v-cl">${cs.map(c=>`<option value="${esc((c.nombre||"")+" · "+(c.email||c.telefono||c.id.slice(0,6)))}">`).join("")}</datalist></label>
+   <label>Producto<select id="v-p" class="sel">${P.map(p=>`<option value="${p.id}">${esc(p.nombre)}</option>`).join("")}</select></label>
+   <label>Closer<select id="v-cl2" class="sel"><option value="">— sin closer —</option>${D.closers.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join("")}</select></label>
+   <label>Fecha de venta<input id="v-f" class="sel" type="date" value="${today()}"></label>
+   <label>Modalidad<select id="v-m" class="sel"><option value="pago_unico">Pago único</option><option value="2_cuotas">2 cuotas</option><option value="3_cuotas">3 cuotas</option><option value="reserva">Reserva + pago restante</option></select></label>
+   <label>Valor total (USD)<input id="v-t" class="sel" type="number" step="0.01"></label><label>1ª cuota (base closers/LLC)<input id="v-1" class="sel" type="number" step="0.01" placeholder="= total si es pago único"></label>
+   <label>Cobrado hoy (USD)<input id="v-h" class="sel" type="number" step="0.01"></label>
+   <label>Método<select id="v-met" class="sel"><option value="zelle">Zelle</option><option value="transferencia">Transferencia</option><option value="paypal">PayPal</option><option value="efectivo">Efectivo</option><option value="otro">Otro</option><option value="stripe">Stripe · link directo (fuera de GHL)</option></select></label>
+   <label>Comisión/fee del cobro<input id="v-fee" class="sel" type="number" step="0.01" value="0"></label></div>
+   <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" onclick="saveSale()">Guardar</button></div>`;
+  $("modal").classList.add("on");
+}
+async function saveSale(){
+  const txt=$("v-c").value.trim(); if(!txt) return alert("Indica el cliente");
+  const total=+$("v-t").value, hoy=+$("v-h").value||0, mod=$("v-m").value, fecha=$("v-f").value;
+  if(!(total>0)) return alert("Valor total inválido");
+  const n=mod==="2_cuotas"?2:mod==="3_cuotas"?3:mod==="reserva"?2:1;
+  const primera=+$("v-1").value||(n===1?total:mod==="reserva"?total:+(total/n).toFixed(2));
+  let c=D.contacts.find(c=>txt===(c.nombre||"")+" · "+(c.email||c.telefono||c.id.slice(0,6)));
+  if(!c){ const [nom,mail]=txt.split("·").map(z=>z?.trim()); const row={nombre:nom||txt,email:/@/.test(mail||"")?mail:null,first_seen_at:fecha+"T12:00:00-05:00"};
+    if(LIVE){ const {data,error}=await sb.from("contacts").insert(row).select().single(); if(error) return alert(error.message); c=data; } else { c={...row,id:crypto.randomUUID()}; D.contacts.push(c); } }
+  const sale={contact_id:c.id,product_id:$("v-p").value,closer_id:$("v-cl2").value||null,fecha_venta:fecha,valor_total:total,modalidad:mod,metodo:$("v-met").value,estado:"activa",primera_cuota:PR[$("v-p").value]?.tipo==="membresia"?null:primera,external_id:"manual:"+crypto.randomUUID(),notas:"Registrada desde el dashboard"};
+  // plan: [cobrado hoy, complemento de la 1ª cuota] (reserva) o 1ª cuota hoy; luego el resto cada 30 días
+  const plan=[]; const add=(m,d)=>plan.push({monto:+m.toFixed(2),vence:ymd(new Date(new Date(fecha+"T12:00:00").getTime()+d*864e5))});
+  if(mod==="reserva"&&hoy>0&&hoy<primera){ add(hoy,0); add(primera-hoy,30); } else add(primera,0);
+  const resto=Math.max(total-primera,0); for(let i=1;i<n&&resto>0&&mod!=="reserva";i++) add(resto/(n-1),30*(plan.length));
+  const pay=hoy>0?{contact_id:c.id,fecha:fecha+"T12:00:00-05:00",monto_bruto:hoy,fee:+$("v-fee").value||0,metodo:$("v-met").value,origen:"manual",estado:"pagado"}:null;
+  if(LIVE){
+    const {data:sv,error}=await sb.from("sales").insert(sale).select("id").single(); if(error) return alert(error.message);
+    if(sale.primera_cuota!=null){ const {error:e2}=await sb.from("installments").insert(plan.map((p,i)=>({sale_id:sv.id,n:i+1,...p}))); if(e2) alert(e2.message); }
+    if(pay){ const {error:e3}=await sb.from("payments").insert({...pay,sale_id:sv.id}); if(e3) alert(e3.message); }
+    await sb.from("events").insert({contact_id:c.id,tipo:"venta",occurred_at:fecha+"T12:00:00-05:00",origen:"manual",data:{monto:total,metodo:sale.metodo}});
+    await load();
+  } else { const id=crypto.randomUUID(); D.sales.push({...sale,id}); plan.forEach((p,i)=>D.installments.push({sale_id:id,n:i+1,...p})); if(pay) D.payments.push({...pay,sale_id:id,id:crypto.randomUUID()}); index(); }
+  closeModal(); initFilters(); render();
+}
+function openSpend(){
+  $("modal-body").innerHTML=`<h2>Registrar inversión publicitaria</h2><p class="muted" style="font-size:.82rem;margin-bottom:14px">Gasto diario por funnel y plataforma (se puede automatizar luego desde Meta/TikTok).</p>
+   <div class="form"><label>Fecha<input id="s-f" class="sel" type="date" value="${today()}"></label><label>Funnel<select id="s-fu" class="sel">${D.funnels.map(f=>`<option value="${f.id}">${esc(f.nombre)}</option>`).join("")}</select></label>
+   <label>Plataforma<select id="s-pl" class="sel"><option>meta</option><option>tiktok</option><option>google</option><option>otro</option></select></label><label>Gasto (USD)<input id="s-g" class="sel" type="number" step="0.01"></label>
+   <label style="grid-column:1/-1">Campaña (opcional)<input id="s-c" class="sel"></label></div>
+   <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" onclick="saveSpend()">Guardar</button></div>`;
+  $("modal").classList.add("on");
+}
+async function saveSpend(){
+  const row={fecha:$("s-f").value,funnel_id:$("s-fu").value,plataforma:$("s-pl").value,campaign:$("s-c").value||null,gasto:+$("s-g").value};
+  if(!(row.gasto>0)) return alert("Gasto inválido");
+  if(LIVE){ const {error}=await sb.from("ad_spend").upsert(row,{onConflict:"fecha,plataforma,campaign,adset,ad"}); if(error) return alert(error.message); await load(); }
+  else { D.ad_spend.push({...row,id:Date.now()}); }
+  closeModal(); render();
+}
+
+// Herramientas: cobro en fecha_inicio y luego cada mes/año hasta la baja (o hoy), contado si cae en el periodo
+function toolCharges(t){
+  const out=[], end=[t.fecha_fin, today()].filter(Boolean).sort()[0]; const [y,mo,d]=t.fecha_inicio.split("-").map(Number);
+  for(let k=0;k<600;k++){ const dt=t.periodicidad==="anual"?new Date(y+k,mo-1,d):new Date(y,mo-1+k,d);
+    if(dt.getDate()!==d) dt.setDate(0); const s=ymd(dt); if(s>end) break; out.push(s); }
+  return out;
+}
+function toolsCost(x){
+  const byId={}, items=[]; let total=0;
+  (D.tools||[]).forEach(t=>{ const n=toolCharges(t).filter(d=>x.inR(d)).length; if(n){ byId[t.id]=n*+t.monto; total+=n*+t.monto; items.push(t); } });
+  return {total,byId,items};
+}
+function openTool(){
+  $("modal-body").innerHTML=`<h2>Agregar herramienta</h2><p class="muted" style="font-size:.82rem;margin-bottom:14px">Software o suscripción del negocio. Se descuenta del cash que queda después de pagar al equipo (Closers, Alvaro, Diego) y la LLC, antes del reparto de Mercedes y Eduardo.</p>
+   <div class="form"><label style="grid-column:1/-1">Herramienta<input id="t-n" class="sel" placeholder="Ej. GoHighLevel"></label>
+   <label>Pago<select id="t-p" class="sel"><option value="mensual">Mensual</option><option value="anual">Anual</option></select></label><label>Monto por cobro (USD)<input id="t-m" class="sel" type="number" step="0.01"></label>
+   <label>Primer cobro<input id="t-f" class="sel" type="date" value="${today()}"></label><label>Notas (opcional)<input id="t-o" class="sel"></label></div>
+   <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" onclick="saveTool()">Guardar</button></div>`;
+  $("modal").classList.add("on");
+}
+async function saveTool(){
+  const row={nombre:$("t-n").value.trim(),periodicidad:$("t-p").value,monto:+$("t-m").value,fecha_inicio:$("t-f").value,notas:$("t-o").value||null};
+  if(!row.nombre||!(row.monto>0)||!row.fecha_inicio) return alert("Completa nombre, monto y fecha");
+  if(LIVE){ const {error}=await sb.from("tools").insert(row); if(error) return alert(error.message); await load(); }
+  else { (D.tools=D.tools||[]).push({...row,id:crypto.randomUUID()}); }
+  closeModal(); render();
+}
+async function endTool(id){
+  if(!confirm("¿Dar de baja esta herramienta desde hoy? Deja de descontarse en cobros futuros.")) return;
+  if(LIVE){ const {error}=await sb.from("tools").update({fecha_fin:today()}).eq("id",id); if(error) return alert(error.message); await load(); }
+  else { const t=D.tools.find(t=>t.id===id); if(t) t.fecha_fin=today(); }
+  render();
+}
+
+
+// ---------------------------------------------------------------- ONBOARDING 1 A 1 (GHL + HISTÓRICO)
+const ONB_CAL_URL = "https://api.leadconnectorhq.com/widget/booking/f5YwQ6uz56XfOZVro4Ai";
+const ONB_FORM_URL = "https://ruta.lifeofnena.com/form-diagnostico-1a1.html";
+const ONB_RES_URL = "https://ruta.lifeofnena.com/resultado-sesion1";
+
+const ONB_ESTADOS = {
+  pago_recibido:      { l: "Falta diagnóstico",     c: "var(--warn)",    ord: 1 },
+  diagnostico_lleno:  { l: "Falta agendar",         c: "var(--serious)", ord: 2 },
+  sesion1_agendada:   { l: "Sesión 1 agendada",     c: "var(--s3)",      ord: 3 },
+  no_show_cancelo:    { l: "No-show / Reprogramar", c: "var(--crit)",    ord: 4 },
+  sesion1_completada: { l: "Sesión 1 completada",   c: "var(--good)",    ord: 5 },
+};
+
+const ONB_RES_MAP = {
+  asistio:    { l: "Asistió",           c: "var(--good)" },
+  no_asistio: { l: "No se presentó",    c: "var(--crit)" },
+  cancelo:    { l: "Canceló / Reagendar", c: "var(--warn)" },
+};
+
+let onbCurrentDossier = null;
+
+function onbEstadoPill(est){
+  const m = ONB_ESTADOS[est] || { l: est || "Sin estado", c: "var(--muted)" };
+  return `<span class="pill"><i style="background:${m.c}"></i>${esc(m.l)}</span>`;
+}
+
+function onbResPill(res){
+  if(!res) return `<span class="muted">—</span>`;
+  const m = ONB_RES_MAP[String(res).toLowerCase()] || { l: res, c: "var(--muted)" };
+  return `<span class="pill"><i style="background:${m.c}"></i>${esc(m.l)}</span>`;
+}
+
+function onbRutaBadge(ruta){
+  if(!ruta) return `<span class="pill onb-pill-none">Sin diagnóstico</span>`;
+  const s = String(ruta);
+  const cls = s.includes("Express") ? "onb-pill-express" : s.includes("Intermedia") ? "onb-pill-intermedia" : "onb-pill-cero";
+  const short = s.replace(/\s*\(.*?\)\s*/g, "").trim();
+  return `<span class="pill ${cls}">${esc(short)}</span>`;
+}
+
+function onbFmtPeru(ts){
+  if(!ts) return "—";
+  const d = new Date(ts);
+  if(isNaN(d.getTime())) return String(ts);
+  return d.toLocaleString("es-PE", { timeZone: "America/Lima", day: "2-digit", month: "short", year: "2-digit", hour: "2-digit", minute: "2-digit", hour12: true });
+}
+
+function onbDiagObj(row){
+  let j = row.diagnostico_json;
+  if(typeof j === "string"){ try { j = JSON.parse(j); } catch { j = {}; } }
+  j = j && typeof j === "object" ? j : {};
+  return {
+    idRegistro: j.idRegistro || row.id_registro || "",
+    fecha: j.fecha || row.diagnostico_fecha || "",
+    rutaEstimada: j.rutaEstimada || row.ruta_estimada || "",
+    llamadasEstimadas: j.llamadasEstimadas || row.llamadas_estimadas || "",
+    nombreCompleto: row.nombre || j.nombreCompleto || "",
+    correoElectronico: row.email || j.correoElectronico || "",
+    telefonoWhatsapp: row.telefono || j.telefonoWhatsapp || "",
+    decisionCompra: j.decisionCompra || "",
+    queCasiFrena: j.queCasiFrena || "",
+    comoConocioMercedes: j.comoConocioMercedes || "",
+    estatusFiscal: j.estatusFiscal || row.estatus_fiscal || "",
+    guiaItin: j.guiaItin || "",
+    impuestos2Anios: j.impuestos2Anios || "",
+    conocePuntaje: j.conocePuntaje || "",
+    rangoPuntaje: j.rangoPuntaje || row.rango_puntaje || "",
+    ayudaMonitoreo: j.ayudaMonitoreo || "",
+    tarjetasActivas: j.tarjetasActivas || "",
+    historialNegativo: j.historialNegativo || "",
+    tieneLLC: j.tieneLLC || row.tiene_llc || "",
+    estadoLLC: j.estadoLLC || row.estado_llc || "",
+    tieneEIN: j.tieneEIN || row.tiene_ein || "",
+    cuentaBancaria: j.cuentaBancaria || row.cuenta_bancaria || "",
+    presenciaDigital: j.presenciaDigital || "",
+    aniosOperando: j.aniosOperando || "",
+    ingresoMensual: j.ingresoMensual || "",
+    objetivosAsesoria: j.objetivosAsesoria || "",
+    destinoInversion: j.destinoInversion || "",
+    capitalNecesario: j.capitalNecesario || row.capital_necesario || "",
+    urgenciaFinanciamiento: j.urgenciaFinanciamiento || row.urgencia || "",
+    dudasPrincipales: j.dudasPrincipales || "",
+    comodidadDigital: j.comodidadDigital || "",
+    autorizaRevision: j.autorizaRevision || row.autoriza_revision || "",
+    disponibilidadLlamadas: j.disponibilidadLlamadas || "",
+    notasAdicionales: j.notasAdicionales || "",
+    herramientasRecomendadas: j.herramientasRecomendadas || row.herramientas_recomendadas || "",
+  };
+}
+
+function onbEvalDiag(c){
+  const fiscal = String(c.estatusFiscal || "");
+  const rango = String(c.rangoPuntaje || "");
+  const negativo = String(c.historialNegativo || "");
+  const llc = String(c.tieneLLC || "");
+  const ein = String(c.tieneEIN || "");
+  const banco = String(c.cuentaBancaria || "");
+
+  const tieneIdVigente = (fiscal === "SSN" || fiscal === "ITIN vigente");
+  const sinIdFiscal = (fiscal === "No tengo ninguno" || fiscal === "ITIN en trámite");
+  const puntajeAlto = (rango.includes("740") || rango.includes("680"));
+  const puntajeComprometido = (rango.includes("Menos de 620") || String(c.conocePuntaje).includes("No tengo") || negativo === "Sí");
+  const llcActiva = (llc === "Sí, activa");
+  const sinLLC = llc.includes("No");
+  const einListo = (ein === "Sí");
+  const cuentaLista = (banco === "Sí");
+
+  let ruta = "Ruta Intermedia", llamadas = "3–4 llamadas", explicacion = "";
+  if (tieneIdVigente && puntajeAlto && negativo === "No" && llcActiva && einListo && cuentaLista) {
+    ruta = "Ruta Express"; llamadas = "1–2 llamadas";
+    explicacion = "Perfil Apto para Ejecución Rápida: Cuenta con SSN/ITIN vigente, puntaje personal superior a 680 sin historial negativo, y LLC activa con EIN y cuenta bancaria empresarial. Pasa directo a secuencia de lenders (Movimiento 2) y definición de portafolio (Movimiento 3).";
+  } else if (sinIdFiscal || sinLLC || puntajeComprometido) {
+    ruta = "Ruta Desde Cero"; llamadas = "4–6 llamadas";
+    const bloqs = [
+      sinIdFiscal ? "Falta SSN/ITIN vigente" : null,
+      sinLLC ? "No tiene LLC formada" : null,
+      puntajeComprometido ? "Crédito personal <620, nulo o con afectaciones" : null
+    ].filter(Boolean).join(" + ");
+    explicacion = `Perfil de Construcción de Cimientos: Presenta al menos un bloqueador estructural primario (${bloqs || "cimientos por completar"}). La prioridad en la llamada 1 es trazar el orden correcto: regularización fiscal/crediticia → Movimiento 1 (LLC + EIN) → Movimiento 1.5 (Activación real) → Movimiento 2.`;
+  } else {
+    explicacion = "Perfil con Avance Parcial que Requiere Calibración: Ya adelantó parte del camino, pero necesita completar eslabones clave antes de aplicar a crédito empresarial (optimizar puntaje >680, tramitar EIN, abrir cuenta comercial o activar flujo real en el Movimiento 1.5).";
+  }
+
+  const steps = [];
+  if (fiscal === "No tengo ninguno" || fiscal === "ITIN en trámite" || c.guiaItin === "Sí") {
+    steps.push({ fase: "Fase Previa · Identidad Fiscal", titulo: fiscal === "No tengo ninguno" ? "Iniciar Trámite de ITIN + Guía Oficial" : "Dar seguimiento a carta ITIN del IRS", detalle: `El cliente indicó "${fiscal}". Entregar guía de ITIN y activar monitoreo en MyFreeScoreNow + construcción de base con Firstcard.`, prioridad: "Urgente · Bloqueador 1", color: "red" });
+  }
+  if (c.impuestos2Anios === "No" || c.impuestos2Anios === "No estoy seguro") {
+    steps.push({ fase: "Fase Fiscal · Cumplimiento IRS", titulo: "Revisión de Declaraciones de Impuestos (últimos 2 años)", detalle: `Respondió "${c.impuestos2Anios}" en taxes. Orientar sobre regularización contable para respaldar ingresos futuros ante lenders.`, prioridad: "Importante", color: "gold" });
+  }
+  if (puntajeComprometido || rango.includes("620") || rango.includes("No lo sé")) {
+    steps.push({ fase: "Garantía Personal · Optimización 120 Días", titulo: "Auditar los 3 Burós en Vivo con SmartCredit y subir score > 680", detalle: `Puntaje: "${rango || c.conocePuntaje || "Sin dato"}" | Historial negativo 2 años: "${negativo || "—"}". Conectar SmartCredit en llamada antes de tocar bancos empresariales.`, prioridad: "Prioridad Alta", color: "red" });
+  } else {
+    steps.push({ fase: "Garantía Personal · Validación de Burós", titulo: "Verificar estructura de reporte personal (>680) en los 3 burós", detalle: `Puntaje sólido (${rango}). Confirmar en SmartCredit utilización <10–15% y consultas antes de aplicar a bancos.`, prioridad: "Validado", color: "neon" });
+  }
+  if (sinLLC) {
+    steps.push({ fase: "Movimiento 1 · Tu Empresa (Semanas 2–4)", titulo: `Formar la LLC desde cero (${c.estadoLLC || "Estado por definir en llamada"}) + Tramitar EIN`, detalle: "Acompañar en la radicación estatal, Operating Agreement bancable y solicitud de EIN ante el IRS.", prioridad: "Movimiento 1", color: "neon" });
+  } else if (llc === "Sí, pero inactiva" || ein !== "Sí") {
+    steps.push({ fase: "Movimiento 1 · Auditoría Societaria (Modalidad B)", titulo: `Reactivar / Auditar LLC en ${c.estadoLLC || "EE. UU."} y regularizar EIN (${ein || "—"})`, detalle: "Revisar Certificate of Status, Operating Agreement y carta CP575 del EIN para pasar compliance bancario.", prioridad: "Movimiento 1 · Auditoría", color: "gold" });
+  } else {
+    steps.push({ fase: "Movimiento 1 · Auditoría Rápida de Cumplimiento", titulo: `Verificar documentos de LLC activa en ${c.estadoLLC || "EE. UU."} y carta EIN`, detalle: "Confirmar dirección comercial, agente registrado y Operating Agreement al 100%.", prioridad: "Listo", color: "neon" });
+  }
+  if (banco !== "Sí" || String(c.ingresoMensual).includes("Aún no genera") || String(c.aniosOperando).includes("Menos de 1") || String(c.aniosOperando).includes("Aún no opera")) {
+    steps.push({ fase: "Movimiento 1.5 · Tu Activación (Semanas 4–8)", titulo: banco !== "Sí" ? "Abrir Cuenta Bancaria Empresarial + Construir Historial Real" : "Activar Flujo Transaccional Real (No Circular) en Cuenta de Negocio", detalle: `Cuenta bancaria: "${banco || "—"}" | Ingreso mensual: "${c.ingresoMensual || "—"}". Plan de depósitos por ventas reales documentables (evitar transferencias circulares).`, prioridad: "Movimiento 1.5 · Puente Crítico", color: "gold" });
+  } else {
+    steps.push({ fase: "Movimiento 1.5 · Tu Activación", titulo: "Validar últimos 3 estados de cuenta bancarios del negocio", detalle: `Cuenta empresarial activa con flujo reportado de ${c.ingresoMensual}. Verificar saldo promedio diario y ausencia de sobregiros.`, prioridad: "Validado", color: "neon" });
+  }
+  steps.push({ fase: "Movimiento 2 · Tu Crédito Empresarial (Mes 2–3)", titulo: `Secuencia Bancaria para Meta de ${c.capitalNecesario || "$25,000 – $50,000 USD"}`, detalle: `Aplicar la secuencia de La Agenda Privada en el orden exacto de burós rumbo a ${c.capitalNecesario || "su meta"} (${c.urgenciaFinanciamiento || "Ruta 90"}).`, prioridad: "Movimiento 2", color: "neon" });
+  steps.push({ fase: "Movimiento 3 · Tu Portafolio (Mes 3)", titulo: `Definir Ruta de Inversión en: ${c.destinoInversion || "Por definir con La Calculadora de Ruta"}`, detalle: `Estructurar el despliegue del capital aprobado en ${c.destinoInversion || "Bienes Raíces (DSCR), Bolsa u Oro"} según perfil de riesgo y tiempo.`, prioridad: "Movimiento 3", color: "gold" });
+
+  return { ruta, llamadas, explicacion, steps };
+}
+
+function onbWaLink(row, mode){
+  const cleanPhone = String(row.telefono || "").replace(/\D/g, "");
+  const emailParam = row.email ? `?email=${encodeURIComponent(row.email)}` : "";
+  const first = (row.nombre || "").trim().split(/\s+/)[0] || "hola";
+  let msg = "";
+  if (mode === "form") {
+    msg = `Hola ${first} 👋, somos del equipo de Mercedes Ríos (Tu Ruta Financiera). Para habilitar tu Sesión 1 a 1 de Onboarding, completa tu diagnóstico aquí:\n${ONB_FORM_URL}${emailParam}`;
+  } else if (mode === "agenda") {
+    msg = `Hola ${first} 👋, ya recibimos tu Diagnóstico 1 a 1 con Mercedes Ríos. Agenda tu Sesión 1 en nuestro calendario oficial aquí:\n${ONB_CAL_URL}${emailParam}`;
+  } else if (mode === "rescate") {
+    msg = `Hola ${first} 👋, queremos ayudarte a reagendar tu Sesión 1 a 1 de Onboarding con Mercedes Ríos. Elige un nuevo horario aquí:\n${ONB_CAL_URL}${emailParam}`;
+  } else {
+    const diag = row.diagnostico_completado ? onbEvalDiag(onbDiagObj(row)) : null;
+    msg = `Hola ${first} 👋, somos del equipo de Mercedes Ríos (Tu Ruta Financiera).` +
+      (diag ? ` Ya revisamos tu Diagnóstico 1 a 1 (${diag.ruta} · ${diag.llamadas}).` : "") +
+      (row.cita_fecha ? ` Tu Sesión 1 está confirmada para el ${onbFmtPeru(row.cita_fecha)} (hora Perú/Col).` : "");
+  }
+  return cleanPhone
+    ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
+    : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+}
+
+function onbFilterEstado(est){
+  const sel = $("onb-f-estado");
+  sel.value = (sel.value === est) ? "" : est;
+  renderOnboarding();
+}
+
+function onbFilterReset(){
+  $("onb-q").value = "";
+  $("onb-f-estado").value = "";
+  $("onb-f-ruta").value = "";
+  $("onb-f-cohorte").value = "";
+  renderOnboarding();
+}
+
+async function syncOnboarding(){
+  const b = $("btn-sync-onb");
+  b.disabled = true; b.textContent = "Sincronizando…";
+  try {
+    const r = await fetch(CFG.SUPABASE_URL + "/functions/v1/ghl-onboarding-sync", {
+      method: "POST",
+      headers: { apikey: CFG.SUPABASE_ANON_KEY, "content-type": "application/json" },
+      body: "{}"
+    });
+    const j = await r.json();
+    if (!j.ok) {
+      alert("No se pudo sincronizar Onboarding: " + (j.error || r.status));
+    } else {
+      await load();
+      render();
+      if (j.warnings && j.warnings.length) {
+        alert(`Onboarding sincronizado (${j.real_clients} clientes reales).\n\nAvisos de permisos GHL:\n• ` + j.warnings.join("\n• "));
+      }
+    }
+  } catch (e) {
+    alert("Error al sincronizar Onboarding: " + e.message);
+  }
+  b.disabled = false; b.textContent = "⟳ Sincronizar Onboarding";
+}
+
+function renderOnboarding(){
+  const raw = D.onboarding_1a1 || [];
+  const showTests = $("onb-show-tests")?.checked;
+  const base = raw.filter(r => showTests || !r.es_prueba);
+
+  const lastSync = raw.reduce((m, r) => (r.synced_at && r.synced_at > m ? r.synced_at : m), "");
+  if ($("onb-sync-info")) {
+    $("onb-sync-info").textContent = lastSync
+      ? `Última sincronización: ${onbFmtPeru(lastSync)} (Perú/Col) · ${base.length} registros (${base.filter(r=>r.fuente!=="sheet").length} en GHL · ${base.filter(r=>r.fuente==="sheet").length} solo histórico Sheet)`
+      : `Sin sincronizar todavía: pulsa "⟳ Sincronizar Onboarding" para cargar clientes de GHL y los históricos del Sheet.`;
+  }
+
+  const cPago = base.filter(r => r.estado === "pago_recibido").length;
+  const cDiag = base.filter(r => r.estado === "diagnostico_lleno").length;
+  const cAg   = base.filter(r => r.estado === "sesion1_agendada").length;
+  const cNs   = base.filter(r => r.estado === "no_show_cancelo").length;
+  const cComp = base.filter(r => r.estado === "sesion1_completada").length;
+  const activeEst = $("onb-f-estado")?.value || "";
+
+  const kpiClick = (est, lbl, val, desc, cls="") =>
+    `<div class="card kpi onb-kpi ${cls} ${activeEst===est?"active":""}" onclick="${est?`onbFilterEstado('${est}')`:"onbFilterReset()"}"><div class="l">${lbl}</div><div class="v">${val}</div><div class="d">${desc}</div></div>`;
+
+  $("kpi-onb").innerHTML = [
+    kpiClick("", "Total Clientes 1 a 1", fmt(base.length), `${fmt(base.filter(r=>r.diagnostico_completado).length)} con diagnóstico lleno`, "hero"),
+    kpiClick("pago_recibido", "1. Falta Diagnóstico", fmt(cPago), "Pago recibido · enviar form"),
+    kpiClick("diagnostico_lleno", "2. Falta Agendar", fmt(cDiag), "Form lleno · enviar calendario"),
+    kpiClick("sesion1_agendada", "3. Sesión 1 Agendada", fmt(cAg), "Cita confirmada con Mercedes"),
+    kpiClick("no_show_cancelo", "4. No-Show / Reprogramar", fmt(cNs), "En rescate ONB-3 / reagendar"),
+    kpiClick("sesion1_completada", "5. Sesión 1 Completada", fmt(cComp), `${pct(cComp, base.length)} completaron sesión`),
+  ].join("");
+
+  const q = ($("onb-q")?.value || "").trim().toLowerCase();
+  const fEst = $("onb-f-estado")?.value || "";
+  const fRuta = $("onb-f-ruta")?.value || "";
+  const fCoh = $("onb-f-cohorte")?.value || "";
+
+  const vis = base.filter(r => {
+    if (fEst && r.estado !== fEst) return false;
+    if (fCoh && r.cohorte !== fCoh) return false;
+    if (fRuta) {
+      if (fRuta === "SIN_DIAG") { if (r.diagnostico_completado) return false; }
+      else {
+        const rutaStr = r.ruta_estimada || (r.diagnostico_completado ? onbEvalDiag(onbDiagObj(r)).ruta : "");
+        if (!rutaStr.includes(fRuta)) return false;
+      }
+    }
+    if (q) {
+      const hay = [r.nombre, r.email, r.telefono, r.id_registro, r.estado_llc, r.nota_mercedes].join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => {
+    // Priorizar Dic 2026 primero, luego por fecha más reciente
+    const cohA = a.cohorte === "Lanzamiento Dic 2026" ? 0 : 1;
+    const cohB = b.cohorte === "Lanzamiento Dic 2026" ? 0 : 1;
+    if (cohA !== cohB) return cohA - cohB;
+    const dA = a.cita_fecha || a.diagnostico_fecha || a.pago_fecha || "";
+    const dB = b.cita_fecha || b.diagnostico_fecha || b.pago_fecha || "";
+    return String(dB).localeCompare(String(dA));
+  });
+
+  $("onb-count").textContent = fmt(vis.length);
+
+  $("t-onb").innerHTML = `<tr>
+    <th>Cliente</th>
+    <th>Estado Onboarding</th>
+    <th>Diagnóstico & Ruta</th>
+    <th>Cita GHL (Mercedes)</th>
+    <th>Resultado ONB-5</th>
+    <th>Meta Capital</th>
+    <th class="right">Acciones</th>
+  </tr>` + (vis.length ? vis.map(r => {
+    const diag = r.diagnostico_completado ? onbEvalDiag(onbDiagObj(r)) : null;
+    const rutaMostrar = r.ruta_estimada || (diag ? diag.ruta : "");
+    const citaHtml = r.cita_fecha
+      ? `<div><b>${esc(onbFmtPeru(r.cita_fecha))}</b></div><div class="muted" style="font-size:.7rem">${esc(r.cita_estado || "agendada")}${r.cita_meet_url ? ` · <a href="${esc(r.cita_meet_url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="color:var(--neon)">Meet ↗</a>` : ""}</div>`
+      : `<span class="muted">Sin agendar</span>`;
+
+    const waMode = r.estado === "pago_recibido" ? "form" : r.estado === "no_show_cancelo" ? "rescate" : r.estado === "diagnostico_lleno" ? "agenda" : "info";
+    const waLabel = waMode === "form" ? "WA Form" : waMode === "rescate" ? "WA Reagendar" : waMode === "agenda" ? "WA Agendar" : "WA";
+
+    return `<tr class="click" onclick="openOnbDossier('${esc(r.id)}')">
+      <td>
+        <div style="font-weight:800;color:var(--text)">${esc(r.nombre || "Sin nombre")}${r.es_prueba ? ` <span class="pill" style="font-size:.62rem">PRUEBA</span>` : ""}</div>
+        <div class="muted" style="font-size:.73rem">${esc(r.email || "—")} · ${esc(r.telefono || "—")}</div>
+        <div class="muted" style="font-size:.68rem;margin-top:2px">${esc(r.cohorte || "—")} · ${esc(r.fuente)}${r.id_registro ? " · " + esc(r.id_registro) : ""}</div>
+      </td>
+      <td>${onbEstadoPill(r.estado)}${r.pipeline_stage_name ? `<div class="muted" style="font-size:.68rem;margin-top:3px">${esc(r.pipeline_stage_name)}</div>` : ""}</td>
+      <td>${onbRutaBadge(rutaMostrar)}${r.estatus_fiscal ? `<div class="muted" style="font-size:.7rem;margin-top:3px">${esc(r.estatus_fiscal)} · LLC: ${esc(r.tiene_llc || "—")}</div>` : ""}</td>
+      <td>${citaHtml}</td>
+      <td>${onbResPill(r.resultado_sesion1)}${r.nota_mercedes ? `<div class="muted" style="font-size:.7rem;margin-top:3px;max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(r.nota_mercedes)}">${esc(r.nota_mercedes)}</div>` : ""}</td>
+      <td style="font-weight:700;color:var(--warn)">${esc(r.capital_necesario || "—")}</td>
+      <td class="right" onclick="event.stopPropagation()">
+        <div class="onb-act">
+          <button class="btn" onclick="openOnbDossier('${esc(r.id)}')">Expediente</button>
+          <a class="btn" href="${onbWaLink(r, waMode)}" target="_blank" rel="noopener noreferrer">${waLabel}</a>
+          ${r.contact_id ? `<button class="btn" onclick="journey('${esc(r.contact_id)}')" title="Ver Journey completo">Journey</button>` : ""}
+        </div>
+      </td>
+    </tr>`;
+  }).join("") : `<tr><td colspan="7" class="muted" style="text-align:center;padding:28px">No hay registros que coincidan con el filtro. Si aún no sincronizaste, pulsa "⟳ Sincronizar Onboarding".</td></tr>`);
+}
+
+function onbRenderTags(rawVal){
+  const items = Array.isArray(rawVal) ? rawVal : String(rawVal || "").split("|").map(s=>s.trim()).filter(Boolean);
+  if(!items.length) return `<span class="muted">—</span>`;
+  return `<div class="onb-tags">${items.map(x=>`<span class="onb-tag">${esc(x)}</span>`).join("")}</div>`;
+}
+
+function openOnbDossier(id){
+  const row = (D.onboarding_1a1 || []).find(r => r.id === id);
+  if(!row) return;
+  onbCurrentDossier = row;
+  const c = onbDiagObj(row);
+  const hasDiag = Boolean(row.diagnostico_completado);
+  const diag = hasDiag ? onbEvalDiag(c) : null;
+  const emailParam = row.email ? `?email=${encodeURIComponent(row.email)}` : "";
+  const ghlCalLink = `${ONB_CAL_URL}${emailParam}`;
+  const ghlFormLink = `${ONB_FORM_URL}${emailParam}`;
+  const resFormLink = `${ONB_RES_URL}?c=${encodeURIComponent(row.ghl_contact_id || "")}&e=${encodeURIComponent(row.email || "")}`;
+
+  // Bloque de estado de Cita GHL + Resultado Mercedes
+  let calCls = "", calBadge = "", calTitle = "", calSub = "", calBtns = "";
+  if (row.estado === "sesion1_completada") {
+    calBadge = "SESIÓN 1 COMPLETADA";
+    calTitle = row.cita_fecha ? `Sesión realizada · ${onbFmtPeru(row.cita_fecha)} (Perú/Col)` : "Sesión 1 marcada como completada";
+    calSub = `Resultado ONB-5: ${row.resultado_sesion1 || "asistio"} · Calendario Onboarding Ruta 90 (GHL)`;
+    calBtns = `<a class="btn" href="${resFormLink}" target="_blank" rel="noopener noreferrer">Editar resultado ONB-5</a>`;
+  } else if (row.estado === "sesion1_agendada") {
+    calBadge = "CITA CONFIRMADA EN GHL";
+    calTitle = row.cita_fecha ? `Llamada 1 a 1: ${onbFmtPeru(row.cita_fecha)} (Perú/Col)` : "Cita agendada en GHL (sin fecha sincronizada)";
+    calSub = `Calendario: Sesión 1 a 1 · Onboarding Ruta 90 (Mercedes Ríos) · Estado: ${row.cita_estado || "confirmed"}`;
+    calBtns = (row.cita_meet_url ? `<a class="btn pri" href="${esc(row.cita_meet_url)}" target="_blank" rel="noopener noreferrer">Entrar a Google Meet ↗</a>` : "") +
+      `<a class="btn" href="${resFormLink}" target="_blank" rel="noopener noreferrer">Marcar resultado (Form Mercedes)</a>`;
+  } else if (row.estado === "no_show_cancelo") {
+    calCls = "crit";
+    calBadge = "NO-SHOW / REPROGRAMAR";
+    calTitle = row.cita_fecha ? `Cita perdida o cancelada (${onbFmtPeru(row.cita_fecha)})` : "Requiere reagendar Sesión 1";
+    calSub = `ONB-3 activo · Resultado previo: ${row.resultado_sesion1 || row.cita_estado || "no_show"}`;
+    calBtns = `<a class="btn pri" href="${onbWaLink(row, "rescate")}" target="_blank" rel="noopener noreferrer">Enviar link para reagendar (WA)</a>
+      <a class="btn" href="${ghlCalLink}" target="_blank" rel="noopener noreferrer">Agendar manualmente en GHL</a>`;
+  } else if (row.estado === "diagnostico_lleno") {
+    calCls = "warn";
+    calBadge = "FALTA AGENDAR CITA";
+    calTitle = "Ya completó el diagnóstico de 23 preguntas, pero aún no agenda en el calendario GHL";
+    calSub = "Envíale el link directo del calendario de Mercedes (solo con ?email= para que no se rompa en WhatsApp).";
+    calBtns = `<a class="btn pri" href="${onbWaLink(row, "agenda")}" target="_blank" rel="noopener noreferrer">Enviar link de agenda GHL (WA)</a>
+      <a class="btn" href="${ghlCalLink}" target="_blank" rel="noopener noreferrer">Agendar en GHL</a>`;
+  } else {
+    calCls = "warn";
+    calBadge = "FALTA DIAGNÓSTICO";
+    calTitle = "Pago recibido · El cliente todavía no ha enviado form-diagnostico-1a1.html";
+    calSub = "Al llenar el formulario se le muestra automáticamente el calendario de Mercedes precargado.";
+    calBtns = `<a class="btn pri" href="${onbWaLink(row, "form")}" target="_blank" rel="noopener noreferrer">Enviar formulario por WhatsApp</a>
+      <a class="btn" href="${ghlFormLink}" target="_blank" rel="noopener noreferrer">Abrir formulario prellenado</a>`;
+  }
+
+  let bodyHtml = `
+    <div class="onb-head">
+      <div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
+          ${onbEstadoPill(row.estado)}
+          ${row.id_registro ? `<span class="pill">${esc(row.id_registro)}</span>` : ""}
+          <span class="pill">${esc(row.cohorte || "Onboarding")}</span>
+          ${row.urgencia ? `<span class="pill" style="border-color:rgba(255,90,82,.4);color:#FCA5A5">Urgencia: ${esc(row.urgencia)}</span>` : ""}
+        </div>
+        <h2>${esc(row.nombre || "Cliente Onboarding")}</h2>
+        <div class="onb-meta">
+          <span>✉ ${esc(row.email || "—")}</span>
+          <span>📱 ${esc(row.telefono || "—")}</span>
+          ${row.diagnostico_fecha ? `<span>📝 Diagnóstico: ${esc(onbFmtPeru(row.diagnostico_fecha))}</span>` : ""}
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        ${diag ? `<div style="text-align:right;margin-right:6px">${onbRutaBadge(row.ruta_estimada || diag.ruta)}<div class="muted" style="font-size:.72rem;margin-top:3px">${esc(row.llamadas_estimadas || diag.llamadas)}</div></div>` : ""}
+        ${row.contact_id ? `<button class="btn" onclick="journey('${esc(row.contact_id)}')">Ver Journey</button>` : ""}
+        ${hasDiag ? `<button class="btn" id="btn-onb-copy" onclick="copyOnbBrief()">Copiar Ficha</button>` : ""}
+        <button class="btn" onclick="closeModal()">Cerrar ✕</button>
+      </div>
+    </div>
+
+    <div class="onb-calbox ${calCls}">
+      <div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px">
+          <span style="font-size:.66rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--neon)">${calBadge}</span>
+          ${row.pipeline_stage_name ? `<span class="muted" style="font-size:.7rem">· Pipeline 3: ${esc(row.pipeline_stage_name)}</span>` : ""}
+        </div>
+        <div style="font-size:1rem;font-weight:800;color:var(--text)">${esc(calTitle)}</div>
+        <div class="muted" style="font-size:.76rem;margin-top:2px">${esc(calSub)}</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${calBtns}</div>
+    </div>
+  `;
+
+  if (row.resultado_sesion1 || row.nota_mercedes) {
+    bodyHtml += `
+      <div class="onb-note-m">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px">
+          <strong style="text-transform:uppercase;font-size:.7rem;letter-spacing:.1em;color:var(--s3)">Registro de Mercedes (ONB-5)</strong>
+          ${onbResPill(row.resultado_sesion1)}
+        </div>
+        <div style="color:var(--text)">${esc(row.nota_mercedes || "Sin nota escrita por Mercedes.")}</div>
+      </div>
+    `;
+  }
+
+  if (!hasDiag) {
+    bodyHtml += `
+      <div class="warnbox" style="margin-top:10px">
+        <b>Expediente de 23 preguntas pendiente:</b> Este cliente ya figura en Onboarding / Ventas, pero todavía no registra respuestas en los campos <code>d1a1__*</code> de GHL ni en el Google Sheet <code>Diagnosticos_1a1</code>. Apenas envíe el formulario y sincronices, aquí aparecerán los 4 pilares, los Siguientes Pasos de Ruta 90 y sus 23 respuestas.
+      </div>
+    `;
+  } else {
+    const autoriza = /s[ií]/i.test(c.autorizaRevision || "");
+    bodyHtml += `
+      <div class="onb-pillars">
+        <div class="onb-pillar"><small>1. Estatus Fiscal</small><b>${esc(c.estatusFiscal || "—")}</b><span>Taxes 2 años: ${esc(c.impuestos2Anios || "—")}</span></div>
+        <div class="onb-pillar"><small>2. Crédito Personal</small><b style="color:var(--neon)">${esc((c.rangoPuntaje || c.conocePuntaje || "—").split("(")[0].trim())}</b><span>Afectaciones 2a: ${esc(c.historialNegativo || "—")}</span></div>
+        <div class="onb-pillar"><small>3. Estructura LLC</small><b>${esc(c.tieneLLC || "—")}</b><span>EIN: ${esc(c.tieneEIN || "—")} | Banco: ${esc(c.cuentaBancaria || "—")}</span></div>
+        <div class="onb-pillar"><small>4. Meta de Capital</small><b style="color:var(--warn)">${esc(c.capitalNecesario || "—")}</b><span>Destino: ${esc(c.destinoInversion || "—")}</span></div>
+      </div>
+
+      <div class="onb-sec">Hoja de Ruta Personalizada · Siguientes Pasos para la Llamada 1 a 1</div>
+      <div class="onb-diag-box"><b style="color:var(--neon);text-transform:uppercase;font-size:.7rem;letter-spacing:.08em;display:block;margin-bottom:4px">Diagnóstico para Mercedes Ríos</b>${esc(diag.explicacion)}</div>
+      <div class="onb-steps">
+        ${diag.steps.map((st, idx) => `
+          <div class="onb-step ${st.color}">
+            <div class="onb-step-n">0${idx + 1}</div>
+            <div>
+              <div class="onb-step-top"><small>${esc(st.fase)}</small><span class="pill" style="font-size:.64rem">${esc(st.prioridad)}</span></div>
+              <h5>${esc(st.titulo)}</h5>
+              <p>${esc(st.detalle)}</p>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+
+      <div class="onb-qa-grid" style="margin-bottom:14px">
+        <div class="onb-qa-card"><h5>Herramientas Asignadas</h5><div style="font-size:.8rem;color:var(--text-2);line-height:1.5">${esc(c.herramientasRecomendadas || "SmartCredit (Reporte 3 burós + Plan de 120 días)")}</div></div>
+        <div class="onb-qa-card"><h5>Protocolo de Pantalla Compartida</h5><div style="font-size:.8rem;color:var(--text-2);line-height:1.5">${autoriza ? `AUTORIZÓ revisar reporte en vivo. Comodidad digital: "${esc(c.comodidadDigital || "Normal")}". Pedirle abrir su portal de burós al iniciar.` : `NO autorizó revisar reporte en vivo por ahora (Comodidad digital: "${esc(c.comodidadDigital || "Normal")}"). Explicar primero la estructura.`}</div></div>
+      </div>
+
+      <div class="onb-sec">Inteligencia Comercial & Psicología de Compra</div>
+      <div class="onb-mkt">
+        <div class="onb-qa-card"><h5>¿Qué lo hizo decidir comprar?</h5><div style="font-size:.8rem;color:var(--text-2);font-style:italic;line-height:1.5">"${esc(c.decisionCompra || "Sin respuesta")}"</div></div>
+        <div class="onb-qa-card"><h5 style="color:#ff8a83">¿Qué casi lo frena?</h5><div style="font-size:.8rem;color:var(--text-2);font-style:italic;line-height:1.5">"${esc(c.queCasiFrena || "Sin respuesta")}"</div></div>
+        <div class="onb-qa-card"><h5 style="color:var(--warn)">¿Cómo conoció a Mercedes?</h5><div style="font-size:.8rem;color:var(--text-2);font-style:italic;line-height:1.5">"${esc(c.comoConocioMercedes || "Sin respuesta")}"</div></div>
+      </div>
+
+      <div class="onb-sec">Expediente Completo · 23 Preguntas</div>
+      <div class="onb-qa-grid">
+        <div class="onb-qa-card">
+          <h5>Sección 1 & 2 · Fiscal y Crédito Personal</h5>
+          <div class="onb-qa-row"><span>1. SSN o ITIN</span><b>${esc(c.estatusFiscal || "—")}</b></div>
+          <div class="onb-qa-row"><span>2. ¿Desea Guía ITIN?</span><b>${esc(c.guiaItin || "—")}</b></div>
+          <div class="onb-qa-row"><span>3. Taxes últimos 2 años</span><b>${esc(c.impuestos2Anios || "—")}</b></div>
+          <div class="onb-qa-row"><span>4. ¿Conoce su puntaje?</span><b>${esc(c.conocePuntaje || "—")}</b></div>
+          <div class="onb-qa-row"><span>5. Rango Puntaje</span><b style="color:var(--neon)">${esc(c.rangoPuntaje || "—")}</b></div>
+          <div class="onb-qa-row"><span>6. ¿Ayuda monitoreo?</span><b>${esc(c.ayudaMonitoreo || "—")}</b></div>
+          <div class="onb-qa-row"><span>7. Tarjetas/Préstamos</span><b>${esc(c.tarjetasActivas || "—")}</b></div>
+          <div class="onb-qa-row"><span>8. Colecciones/Tardíos (2a)</span><b>${esc(c.historialNegativo || "—")}</b></div>
+        </div>
+        <div class="onb-qa-card">
+          <h5>Sección 3 · Perfil de Empresa (LLC)</h5>
+          <div class="onb-qa-row"><span>9. ¿LLC Formada?</span><b>${esc(c.tieneLLC || "—")}</b></div>
+          <div class="onb-qa-row"><span>10. Estado de la LLC</span><b>${esc(c.estadoLLC || "—")}</b></div>
+          <div class="onb-qa-row"><span>11. ¿Tiene EIN?</span><b>${esc(c.tieneEIN || "—")}</b></div>
+          <div class="onb-qa-row"><span>12. ¿Cuenta Bancaria LLC?</span><b>${esc(c.cuentaBancaria || "—")}</b></div>
+          <div class="onb-qa-row"><span>13. Presencia Digital</span><b>${esc(c.presenciaDigital || "—")}</b></div>
+          <div class="onb-qa-row"><span>14. Años Operando</span><b>${esc(c.aniosOperando || "—")}</b></div>
+          <div class="onb-qa-row"><span>15. Ingreso Mensual</span><b style="color:var(--warn)">${esc(c.ingresoMensual || "—")}</b></div>
+        </div>
+        <div class="onb-qa-card">
+          <h5>Sección 4 · Crédito, Capital e Inversión</h5>
+          <div style="margin-bottom:8px"><span class="muted" style="font-size:.74rem">16. Objetivos con la Asesoría</span>${onbRenderTags(c.objetivosAsesoria)}</div>
+          <div style="margin-bottom:8px"><span class="muted" style="font-size:.74rem">17. Destino de la Inversión</span>${onbRenderTags(c.destinoInversion)}</div>
+          <div class="onb-qa-row"><span>18. Capital Necesario</span><b style="color:var(--neon)">${esc(c.capitalNecesario || "—")}</b></div>
+          <div class="onb-qa-row"><span>19. Urgencia</span><b>${esc(c.urgenciaFinanciamiento || "—")}</b></div>
+        </div>
+        <div class="onb-qa-card">
+          <h5>Sección 5 & 6 · Dudas, Digital y Compromiso</h5>
+          <div style="margin-bottom:8px"><span class="muted" style="font-size:.74rem">20. Mayores Dudas / Preocupaciones</span>${onbRenderTags(c.dudasPrincipales)}</div>
+          <div class="onb-qa-row"><span>21. Comodidad en Línea</span><b>${esc(c.comodidadDigital || "—")}</b></div>
+          <div class="onb-qa-row"><span>22. ¿Autoriza ver Reporte?</span><b style="color:var(--neon)">${esc(c.autorizaRevision || "—")}</b></div>
+          <div class="onb-qa-row"><span>23. Disponibilidad 2–3 llamadas</span><b>${esc(c.disponibilidadLlamadas || "—")}</b></div>
+          <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)"><span class="muted" style="font-size:.74rem;display:block;margin-bottom:3px">Notas Adicionales del Cliente</span><div style="font-size:.78rem;color:var(--text-2);font-style:italic">${esc(c.notasAdicionales || "Sin comentarios adicionales.")}</div></div>
+        </div>
+      </div>
+    `;
+  }
+
+  $("modal-body").innerHTML = bodyHtml;
+  $("modal").classList.add("on");
+}
+
+function copyOnbBrief(){
+  const row = onbCurrentDossier;
+  if(!row) return;
+  const c = onbDiagObj(row);
+  const diag = onbEvalDiag(c);
+  const text = [
+    `==================================================`,
+    `EXPEDIENTE 1 A 1 · MERCEDES RÍOS (${c.idRegistro || row.cohorte || "ONB"})`,
+    `==================================================`,
+    `Cliente: ${c.nombreCompleto}`,
+    `Correo: ${c.correoElectronico} | WhatsApp: ${c.telefonoWhatsapp}`,
+    `Estado Onboarding: ${(ONB_ESTADOS[row.estado]?.l || row.estado)}`,
+    `Cita GHL: ${row.cita_fecha ? onbFmtPeru(row.cita_fecha) + " (Perú/Col)" : "Pendiente de agendar"}`,
+    row.resultado_sesion1 ? `Resultado ONB-5: ${row.resultado_sesion1}${row.nota_mercedes ? " — " + row.nota_mercedes : ""}` : "",
+    `Ruta Diagnosticada: ${diag.ruta} (${diag.llamadas})`,
+    ``,
+    `--- PSICOLOGÍA Y MARKETING ---`,
+    `• ¿Por qué compró?: ${c.decisionCompra || "—"}`,
+    `• ¿Qué casi lo frena?: ${c.queCasiFrena || "—"}`,
+    `• ¿Cómo conoció a Mercedes?: ${c.comoConocioMercedes || "—"}`,
+    ``,
+    `--- PILARES TÉCNICOS ---`,
+    `• ID Fiscal: ${c.estatusFiscal || "—"} | Taxes 2 años: ${c.impuestos2Anios || "—"}`,
+    `• Puntaje Personal: ${c.rangoPuntaje || "—"} | Negativos 2 años: ${c.historialNegativo || "—"}`,
+    `• LLC: ${c.tieneLLC || "—"} (${c.estadoLLC || "—"}) | EIN: ${c.tieneEIN || "—"} | Banco LLC: ${c.cuentaBancaria || "—"}`,
+    `• Meta de Capital: ${c.capitalNecesario || "—"} | Destino: ${c.destinoInversion || "—"}`,
+    `• Dudas Principales: ${c.dudasPrincipales || "—"}`,
+    ``,
+    `--- SIGUIENTES PASOS SUGERIDOS ---`,
+    ...diag.steps.map((s, idx) => `${idx + 1}. [${s.fase}] ${s.titulo} -> ${s.detalle}`)
+  ].filter(l => l !== "").join("\n");
+
+  navigator.clipboard.writeText(text).then(() => {
+    const b = $("btn-onb-copy");
+    if (b) { b.textContent = "¡Copiado!"; setTimeout(() => { b.textContent = "Copiar Ficha"; }, 2200); }
+  });
+}
+
+// ---------------------------------------------------------------- AUTH + BOOT
+async function doLogin(){
+  const email=$("lg-email").value.trim().toLowerCase(); if(!email) return;
+  const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.origin+location.pathname}});
+  $("lg-err").textContent = error ? (/not found|signups/i.test(error.message)?"Ese correo no tiene acceso.":error.message) : "Listo: revisa tu correo y abre el enlace en este navegador.";
+}
+async function logout(){ await sb.auth.signOut(); location.reload(); }
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t===b));
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+b.dataset.v));
+});
+Chart.defaults.font.family="'Inter','Segoe UI',system-ui,sans-serif"; Chart.defaults.color="rgba(239,246,240,.5)";
+Object.assign(Chart.defaults.plugins.tooltip,{backgroundColor:"rgba(6,8,7,.95)",borderColor:"rgba(57,255,96,.35)",borderWidth:1,padding:10,cornerRadius:10,titleColor:"#EFF6F0",bodyColor:"#EFF6F0",displayColors:false});
+async function boot(){
+  if(LIVE){ const {data:{session}}=await sb.auth.getSession(); sb.auth.onAuthStateChange((ev)=>{ if(ev==="SIGNED_IN" && $("app").classList.contains("hidden")) boot(); }); if(!session){ $("login").classList.remove("hidden"); return; } }
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  try{ await load(); initFilters(); render(); }catch(e){ document.body.insertAdjacentHTML("afterbegin",`<div class="warnbox" style="margin:20px">Error cargando datos: ${esc(e.message)}</div>`); }
+}
+boot();
+</script>
+</body>
+</html>
