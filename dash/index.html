@@ -368,10 +368,10 @@ async function load(){
   } else { D = JSON.parse(JSON.stringify(window.__SEED__ || Object.fromEntries(TABLES.map(t=>[t,[]])))); }
   index();
 }
-async function reload(){ await load(); render(); }
+async function reload(){ RANK={}; await load(); render(); }
 
 // índices y derivados
-let contrByC={}, accByC={}, revByC={}, cfByAp={}, cfByC={};
+let contrByC={}, accByC={}, revByC={}, cfByAp={}, cfByC={}, RANK={};
 let C, P, PR, CL, F, salesById, paysBySale, instBySale, apptsByC, evByC, salesByC;
 function index(){
   C=Object.fromEntries(D.contacts.map(c=>[c.id,c])); P=D.products; PR=Object.fromEntries(P.map(p=>[p.id,p]));
@@ -740,17 +740,23 @@ function renderClosers(x){
     kpi("% cierre",pct(T.v,T.asis),`${fmt(T.v)} de ${fmt(T.asis)} asistidos`),
     kpi("Show rate",pct(T.asis,T.asis+T.ns),`${fmt(T.ns)} no-show`),
   ].join("");
-  const lb=rows.slice().sort((a,b)=>b.contr-a.contr||b.cob-a.cob||b.n-a.n);
+  // Closers: el ranking compara a todas (agregados vía fn_closer_ranking; sin datos de leads ajenos)
+  let rk=rows;
+  if(ROLE==="closer"&&LIVE){ const key=[x.from,x.to,x.fu].join("|");
+    if(RANK[key]) rk=RANK[key];
+    else sb.rpc("fn_closer_ranking",{p_from:x.from||null,p_to:x.to||null,p_funnel:x.fu}).then(({data,error})=>{ if(!error&&data){ RANK[key]=data.filter(r=>r.closer_id!=="sin_asignar").map(r=>({id:r.closer_id,n:+r.agendados,asis:+r.asistieron,v:+r.ventas,contr:+r.contratado,cob:+r.cobrado})); renderClosers(ctx()); } }); }
+  const TL={contr:sum(rk,"contr")};
+  const lb=rk.slice().sort((a,b)=>b.contr-a.contr||b.cob-a.cob||b.n-a.n);
   const top=lb.find(r=>r.id!=="sin_asignar"&&r.contr>0);
   const nm=id=>CL[id]?.nombre||"Sin asignar";
   $("cl-mvp").innerHTML=top?`<span class="badge">★ Top closer del periodo</span>
-    <div class="who"><div class="av lg">${initials(nm(top.id))}</div><div><div class="nm">${esc(nm(top.id))}</div><div class="muted" style="font-size:.78rem;margin-top:4px">${pct(top.contr,T.contr)} de la facturación total</div></div></div>
+    <div class="who"><div class="av lg">${initials(nm(top.id))}</div><div><div class="nm">${esc(nm(top.id))}</div><div class="muted" style="font-size:.78rem;margin-top:4px">${pct(top.contr,TL.contr)} de la facturación total</div></div></div>
     <div class="muted" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;font-weight:800">Facturación</div><div class="big">${usd(top.contr)}</div>
     <div class="stats"><div><b>${fmt(top.v)}</b><span>Ventas</span></div><div><b>${pct(top.v,top.asis)}</b><span>Cierre</span></div><div><b>${usd(top.cob)}</b><span>Cobrado</span></div></div>`
     :`<span class="badge">★ Top closer</span><div class="fv-empty">Sin ventas en el periodo.</div>`;
   $("cl-lb").innerHTML=lb.map((r,i)=>`<div class="lb-row${i===0&&r.contr>0?" first":""}"><div class="rk">${i+1}</div><div class="av${i?" dim":""}">${initials(nm(r.id))}</div>
     <div class="lb-nm">${esc(nm(r.id))}<small>${fmt(r.v)} venta${r.v===1?"":"s"} · ${pct(r.v,r.asis)} cierre · ${fmt(r.asis)} asistidos</small></div>
-    <div class="lb-sh"><small><span>Participación</span><span>${pct(r.contr,T.contr)}</span></small><div class="bar"><div style="width:${T.contr?r.contr/T.contr*100:0}%"></div></div></div>
+    <div class="lb-sh"><small><span>Participación</span><span>${pct(r.contr,TL.contr)}</span></small><div class="bar"><div style="width:${TL.contr?r.contr/TL.contr*100:0}%"></div></div></div>
     <div class="lb-amt"><b>${usd(r.contr)}</b><small>${usd(r.cob)} cobrado</small></div></div>`).join("")||`<div class="fv-empty">Sin llamadas ni ventas en el periodo.</div>`;
   const rc=rows.filter(r=>r.cob>0);
   barChart("ch-closer",{labels:rc.map(r=>CL[r.id]?.nombre||"Sin asignar"),data:rc.map(r=>r.cob)},"Cobrado","var(--s1)",true,true);
