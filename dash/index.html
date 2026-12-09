@@ -199,7 +199,7 @@ tr.tot td{font-weight:800;color:var(--neon);border-top:1px solid var(--border-2)
       <button class="btn adm" onclick="openPay()">+ Pago</button>
       <button class="btn adm" onclick="openSpend()">+ Inversión</button>
       <button class="btn adm" onclick="openTool()">+ Herramienta</button>
-      <button class="btn live-only" id="btn-sync" onclick="syncGHL()" title="Trae ya las transacciones de Stripe y los accesos a cursos desde GHL (también corre solo cada 15 min)">⟳ Sincronizar Stripe</button>
+      <button class="btn live-only adm" id="btn-sync" onclick="syncGHL()" title="Trae ya las transacciones de Stripe y los accesos a cursos desde GHL (también corre solo cada 15 min)">⟳ Sincronizar Stripe</button>
       <button class="btn" onclick="reload()" title="Recargar datos">↻</button>
       <button class="btn live-only" onclick="logout()">Salir</button>
     </div>
@@ -528,7 +528,11 @@ function funnelViz(stagesIn,{mini=false,minBase=5,ctxName=""}={}){
 // =====================================================================
 function render(){
   document.querySelectorAll(".adm").forEach(e=>e.classList.toggle("hidden",ROLE!=="admin"));
-  document.querySelectorAll(".live-only").forEach(e=>e.classList.toggle("hidden",!LIVE));
+  document.querySelectorAll(".live-only").forEach(e=>e.classList.toggle("hidden",!LIVE||(e.classList.contains("adm")&&ROLE!=="admin")));
+  // Closers: solo su ventana de Closers y Leads & Journey (los datos ya llegan filtrados por RLS a sus propios leads)
+  const allowed = ROLE==="closer" ? ["closers","clientes"] : null;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("hidden",!!allowed&&!allowed.includes(t.dataset.v)));
+  if(allowed&&!allowed.includes(document.querySelector(".tab.on")?.dataset.v)) document.querySelector('.tab[data-v="closers"]').click();
   $("mode").textContent = LIVE ? `en vivo · ${ROLE}` : "vista previa · datos reales, contacto enmascarado";
   const x=ctx(), m=metrics(x);
   renderResumen(x,m); renderFunnel(x); renderCash(x,m); renderClosers(x); renderProductos(x); renderAcceso(); renderClientes();
