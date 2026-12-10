@@ -344,6 +344,8 @@ tr.tot td{font-weight:800;color:var(--neon);border-top:1px solid var(--border-2)
       <div class="tw"><table id="t-agenda"></table></div></div>
     <div class="card" style="margin-top:14px"><div class="card-h"><div><h3>Llamadas</h3><div class="sub">Clic en una llamada para ver el form de la closer, el análisis IA y el contexto del lead</div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="ll-cl" class="sel" onchange="renderLlamadas()"></select><select id="ll-st" class="sel" onchange="renderLlamadas()"><option value="">Todos los estados</option><option value="sin_form">Sin form (pendiente)</option><option value="proxima">Próximas</option><option value="venta">Venta</option><option value="seguimiento">Seguimiento</option><option value="perdido">Perdido / no calificó</option><option value="no_show">No-show</option><option value="reagendada">Reagendada</option><option value="cancelada">Cancelada</option></select></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px"><input id="ff-q" class="sel" list="ff-l" placeholder="Llenar form de… (busca el lead por nombre o correo)" style="min-width:320px;flex:1"><datalist id="ff-l"></datalist><button class="btn" onclick="openFormPicker()">📝 Abrir form</button><span id="ff-msg" class="muted" style="font-size:.78rem"></span></div>
+      <div class="note" style="margin:0 0 10px">Usa siempre este botón para llenar el resultado: el link ya trae el correo exacto del lead. Si reenvías el form (por ejemplo, de Seguimiento a No calificó o Venta), el estado se actualiza con el último envío.</div>
       <div class="tw" style="max-height:620px"><table id="t-llamadas"></table></div></div>
     <div class="sec">Detalle</div>
     <div class="card"><h3>Rendimiento por closer</h3><div class="sub">Llamadas con fecha en el periodo · ventas por fecha de venta</div><div class="tw"><table id="t-closers"></table></div></div>
@@ -379,7 +381,7 @@ tr.tot td{font-weight:800;color:var(--neon);border-top:1px solid var(--border-2)
     <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
       <input id="q" class="sel search" placeholder="Buscar por nombre, email o teléfono…" oninput="renderClientes()">
       <select id="q-stage" class="sel" onchange="renderClientes()">
-        <option value="">Todas las etapas</option><option value="compro">Compró</option><option value="asistio">Asistió sin comprar</option>
+        <option value="">Todas las etapas</option><option value="compro">Compró</option><option value="seguimiento">Seguimiento</option><option value="asistio">Asistió sin comprar</option><option value="perdido">No calificó / perdido</option>
         <option value="agendo">Agendó</option><option value="diag">Diagnóstico completo</option><option value="lead">Solo lead</option>
       </select>
       <span class="muted" id="q-count"></span>
@@ -823,7 +825,7 @@ function renderClosers(x){
     const a=ap.filter(z=>(z.closer_id||"sin_asignar")===id), s=ss.filter(z=>(z.closer_id||"sin_asignar")===id);
     const asis=uniq(a.filter(z=>z.estado==="asistio").map(z=>z.contact_id)), ns=uniq(a.filter(z=>z.estado==="no_show").map(z=>z.contact_id)).filter(c=>!asis.includes(c));
     const cob=sum(s,z=>z._bruto); const pctc=CL[id]?.comision_pct??0;
-    return {id,n:uniq(a.map(z=>z.contact_id)).length,asis:asis.length,ns:ns.length,seg:a.filter(z=>z.resultado==="seguimiento").length,v:s.length,contr:sum(s,"valor_total"),cob,saldo:sum(s,z=>z._saldo),com:sum(s,z=>z._b1)*pctc/100,pctc};
+    return {id,n:uniq(a.map(z=>z.contact_id)).length,asis:asis.length,ns:ns.length,seg:a.filter(z=>apState(z)==="seguimiento").length,v:s.length,contr:sum(s,"valor_total"),cob,saldo:sum(s,z=>z._saldo),com:sum(s,z=>z._b1)*pctc/100,pctc};
   }).sort((a,b)=>b.cob-a.cob);
   $("t-closers").innerHTML=`<tr><th>Closer</th><th class="num">Leads agendados</th><th class="num">Asistieron</th><th class="num">No-show</th><th class="num">Show</th><th class="num">Seguimiento</th><th class="num">Ventas</th><th class="num">Cierre</th><th class="num">Contratado</th><th class="num">Cobrado</th><th class="num">Por cobrar</th><th class="num" title="Promedio del análisis IA de sus llamadas (form de la closer)">Score IA</th>${ROLE==="admin"?'<th class="num">Comisión (1ª cuota)</th>':''}</tr>`+
     rows.map(r=>`<tr><td>${esc(CL[r.id]?.nombre||"Sin asignar")}</td><td class="num">${r.n}</td><td class="num">${r.asis}</td><td class="num">${r.ns}</td><td class="num">${pct(r.asis,r.asis+r.ns)}</td><td class="num">${r.seg}</td><td class="num">${r.v}</td><td class="num">${pct(r.v,r.asis)}</td><td class="num">${usd(r.contr)}</td><td class="num">${usd(r.cob)}</td><td class="num">${usd(r.saldo)}</td><td class="num">${(()=>{const nm=(CL[r.id]?.nombre||"").toLowerCase().split(" ")[0]; const rv=D.call_reviews.filter(z=>nm&&String(z.closer||"").toLowerCase().includes(nm)&&z.calificacion!=null&&x.inR(z.fecha)); return rv.length?(sum(rv,"calificacion")/rv.length).toFixed(1)+`<span class="muted">/10 · ${rv.length}</span>`:"—";})()}</td>${ROLE==="admin"?`<td class="num">${usd(r.com,2)} <span class="muted">(${r.pctc}%)</span></td>`:''}</tr>`).join("");
@@ -892,19 +894,58 @@ function renderProductos(x){
 const ST={proxima:["Próxima","var(--s3)"],sin_form:["Sin form","var(--crit)"],venta:["Venta","var(--good)"],seguimiento:["Seguimiento","var(--warn)"],
   perdido:["Perdido","var(--muted)"],no_califica:["No calificó","var(--muted)"],reserva:["Reserva","var(--good)"],no_show:["No-show","var(--serious)"],reagendada:["Reagendada","var(--s2)"],cancelada:["Cancelada","var(--muted)"],asistio:["Asistió","var(--s1)"]};
 const resKey=t=>{t=String(t||"").toLowerCase(); return /no asisti|no-show/.test(t)?"no_show":/reagend/.test(t)?"reagendada":/venta/.test(t)?"venta":/reserva/.test(t)?"reserva":/seguimiento/.test(t)?"seguimiento":/no calific/.test(t)?"no_califica":/no compr|perdido/.test(t)?"perdido":null;};
-const apForms=a=>(cfByAp[a.id]||[]).slice().sort((x,y)=>String(x.fecha).localeCompare(String(y.fecha)));
+// Forms de una cita = los vinculados a ella + los del mismo lead enviados desde 1 h antes de la cita
+// hasta 1 h antes de su siguiente cita. Así un reenvío (seguimiento → no calificó / venta) actualiza la cita
+// aunque GHL no lo haya vinculado.
+const tms=v=>new Date(v||0).getTime();
+const apStart=a=>tms(a.scheduled_at||a.booked_at);
+function apForms(a){
+  const own=cfByAp[a.id]||[];
+  const sib=(apptsByC[a.contact_id]||[]).filter(z=>z.id!==a.id&&z.estado!=="cancelada"&&apStart(z)>apStart(a)).map(apStart).sort((x,y)=>x-y);
+  const from=apStart(a)-3600e3, to=sib.length?sib[0]-3600e3:Infinity;
+  const win=(cfByC[a.contact_id]||[]).filter(f=>{const t=tms(f.fecha); return t>=from&&t<to;});
+  return uniq([...own.filter(f=>tms(f.fecha)<to),...win]).sort((x,y)=>String(x.fecha).localeCompare(String(y.fecha)));
+}
+// Venta HT activa del lead hecha después de esta cita (y antes de la siguiente) → la cita es "venta"
+function apSale(a){
+  const sib=(apptsByC[a.contact_id]||[]).filter(z=>z.id!==a.id&&z.estado!=="cancelada"&&apStart(z)>apStart(a)).map(apStart).sort((x,y)=>x-y);
+  const from=apStart(a)-86400e3, to=sib.length?sib[0]:Infinity;
+  return (salesByC[a.contact_id]||[]).find(s=>isHT(s)&&!["cancelada","reembolsada"].includes(s.estado)&&tms(s.fecha_venta)>=from&&tms(s.fecha_venta)<to);
+}
 function apState(a){
   if(a.estado==="cancelada") return "cancelada";
+  if(apSale(a)) return "venta";
   const f=apForms(a).pop(); if(f) return resKey(f.resultado)||"asistio";
   if(a.estado==="no_show"||a.estado==="reagendada") return a.estado;
   if(a.estado==="asistio") return a.resultado||"asistio";
   const t=new Date(a.scheduled_at||a.booked_at).getTime();
   return t+45*60e3>Date.now()?"proxima":"sin_form";
 }
-const hasForm=a=>!!(cfByAp[a.id]||[]).length||["asistio","no_show","reagendada"].includes(a.estado);
+const hasForm=a=>!!apForms(a).length||!!apSale(a)||["asistio","no_show","reagendada"].includes(a.estado);
 const stPill=k=>`<span class="st-pill"><i style="width:7px;height:7px;border-radius:50%;background:${ST[k]?.[1]||"var(--muted)"}"></i>${ST[k]?.[0]||esc(k)}</span>`;
 const reviewFor=(cid,fecha)=>{const rv=(revByC[cid]||[]); if(!rv.length) return null; const t=new Date(fecha||Date.now()).getTime(); return rv.slice().sort((a,b)=>Math.abs(new Date(a.fecha)-t)-Math.abs(new Date(b.fecha)-t))[0];};
-let LL=[];
+// ---- Link único del form de resultado (correo y nombre exactos del contacto en la base, closer preseleccionada)
+const CLOSER_FORM="https://api.leadconnectorhq.com/widget/form/usn9vOfLKyMaV9JC0Fa6";
+const closerOpt=id=>{const n=(CL[id]?.nombre||"").toLowerCase(); return /patricia/.test(n)?"Patricia":/lourdes/.test(n)?"Lourdes":/mercedes/.test(n)?"Mercedes":"";};
+function formUrl(cid,closerId){
+  const c=C[cid]; if(!c||!c.email) return null;
+  const q=new URLSearchParams({email:c.email.trim().toLowerCase(),full_name:c.nombre||""});
+  const op=closerOpt(closerId||(apptsByC[cid]||[]).slice().sort((a,b)=>apStart(b)-apStart(a))[0]?.closer_id); if(op) q.set("closer",op);
+  return CLOSER_FORM+"?"+q.toString();
+}
+function formBtn(cid,closerId,small){
+  const u=formUrl(cid,closerId);
+  const st=small?"padding:3px 9px;font-size:.72rem;white-space:nowrap":"";
+  return u?`<a class="btn" style="${st}" href="${esc(u)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📝 Llenar form</a>`
+          :`<span class="muted" style="font-size:.72rem" title="El lead no tiene correo en la base: pídelo y cárgalo en GHL">Sin correo</span>`;
+}
+function openFormPicker(){
+  const v=$("ff-q").value.trim(); const c=FFL.find(z=>z.label===v);
+  if(!c){ $("ff-msg").textContent="Elige un lead de la lista."; return; }
+  const u=formUrl(c.id,c.closer); if(!u){ $("ff-msg").textContent="Ese lead no tiene correo en la base."; return; }
+  $("ff-msg").textContent=""; window.open(u,"_blank","noopener");
+}
+let LL=[], FFL=[];
 function renderAgenda(x){
   const ap=D.appointments.filter(a=>x.inR(a.scheduled_at||a.booked_at)&&x.fOk(a.funnel_id)&&x.cOk(a.contact_id));
   LL=ap;
@@ -927,9 +968,13 @@ function renderLlamadas(){
   const rows=LL.filter(a=>(!cl||(a.closer_id||"sin_asignar")===cl)).map(a=>({a,k:apState(a)}))
     .filter(r=>!st||r.k===st||(st==="perdido"&&r.k==="no_califica")||(st==="venta"&&r.k==="reserva"))
     .sort((p,q)=>String(q.a.scheduled_at||q.a.booked_at).localeCompare(String(p.a.scheduled_at||p.a.booked_at)));
-  $("t-llamadas").innerHTML=`<tr><th>Cita</th><th>Lead</th><th>Closer</th><th>Estado</th><th>Justificación de la closer</th><th class="num">Score IA</th></tr>`+
+  const seen=new Set(); FFL=LL.filter(a=>(!cl||(a.closer_id||"sin_asignar")===cl)).slice().sort((p,q)=>apStart(q)-apStart(p))
+    .filter(a=>C[a.contact_id]&&!seen.has(a.contact_id)&&seen.add(a.contact_id))
+    .map(a=>({id:a.contact_id,closer:a.closer_id,label:`${C[a.contact_id].nombre||"(sin nombre)"} · ${C[a.contact_id].email||"sin correo"}`}));
+  $("ff-l").innerHTML=FFL.map(f=>`<option value="${esc(f.label)}">`).join("");
+  $("t-llamadas").innerHTML=`<tr><th>Cita</th><th>Lead</th><th>Closer</th><th>Estado</th><th>Justificación de la closer</th><th class="num">Score IA</th><th>Form</th></tr>`+
     (rows.map(({a,k})=>{const f=apForms(a).pop(); const rv=reviewFor(a.contact_id,f?.fecha||a.scheduled_at);
-      return `<tr class="click" onclick="openCall('${a.id}')"><td>${fdt(a.scheduled_at||a.booked_at)}</td><td><b>${esc(C[a.contact_id]?.nombre||"—")}</b></td><td>${esc(CL[a.closer_id]?.nombre?.split(" ")[0]||(CL[a.closer_id]?"":"Sin asignar"))}</td><td>${stPill(k)}${apForms(a).length>1?` <span class="muted" style="font-size:.7rem">${apForms(a).length} forms</span>`:""}</td><td class="muted" style="max-width:380px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(f?.justificacion||"")}</td><td class="num">${rv?.calificacion!=null?`<b style="color:var(--neon)">${rv.calificacion}</b>/10`:"—"}</td></tr>`;}).join("")||`<tr><td colspan="6" class="muted">Sin llamadas para este filtro.</td></tr>`);
+      return `<tr class="click" onclick="openCall('${a.id}')"><td>${fdt(a.scheduled_at||a.booked_at)}</td><td><b>${esc(C[a.contact_id]?.nombre||"—")}</b></td><td>${esc(CL[a.closer_id]?.nombre?.split(" ")[0]||(CL[a.closer_id]?"":"Sin asignar"))}</td><td>${stPill(k)}${apForms(a).length>1?` <span class="muted" style="font-size:.7rem">${apForms(a).length} forms</span>`:""}</td><td class="muted" style="max-width:380px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(f?.justificacion||"")}</td><td class="num">${rv?.calificacion!=null?`<b style="color:var(--neon)">${rv.calificacion}</b>/10`:"—"}</td><td>${formBtn(a.contact_id,a.closer_id,true)}</td></tr>`;}).join("")||`<tr><td colspan="7" class="muted">Sin llamadas para este filtro.</td></tr>`);
 }
 function openCall(apId){
   const a=D.appointments.find(z=>z.id===apId); if(!a) return; const c=C[a.contact_id]||{}; const k=apState(a);
@@ -941,7 +986,7 @@ function openCall(apId){
   const otros=(cfByC[a.contact_id]||[]).filter(z=>!fs.includes(z));
   $("modal-body").innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><h2>${esc(c.nombre||"Lead")}</h2>
       <div class="muted" style="font-size:.8rem">${esc(c.email||"")}${c.telefono?" · "+esc(c.telefono):""} · cita ${fdt(a.scheduled_at||a.booked_at)} · <b style="color:var(--neon)">${esc(CL[a.closer_id]?.nombre||"Sin closer")}</b></div></div>
-      <div>${stPill(k)}</div></div>
+      <div style="display:flex;gap:8px;align-items:center">${stPill(k)}${formBtn(a.contact_id,a.closer_id)}</div></div>
     <div class="cp">
       <div style="display:grid;gap:16px;align-content:start">
         <div class="box"><h4>Datos de la llamada</h4>
@@ -1041,7 +1086,11 @@ async function syncGHL(){
 function stageOf(id){
   if((salesByC[id]||[]).some(isHT)) return ["compro","Compró","var(--good)"];
   if((salesByC[id]||[]).length) return ["miembro","Miembro RB","var(--s1)"];
-  if((apptsByC[id]||[]).some(a=>a.estado==="asistio")) return ["asistio","Asistió","var(--s3)"];
+  const lastAp=(apptsByC[id]||[]).filter(a=>a.estado!=="cancelada").sort((a,b)=>apStart(b)-apStart(a))[0];
+  const lk=lastAp?apState(lastAp):null;
+  if(lk==="perdido"||lk==="no_califica") return ["perdido","No calificó / perdido","var(--muted)"];
+  if(lk==="seguimiento") return ["seguimiento","Seguimiento","var(--warn)"];
+  if((apptsByC[id]||[]).some(a=>a.estado==="asistio")||["asistio","reserva"].includes(lk)) return ["asistio","Asistió","var(--s3)"];
   if((apptsByC[id]||[]).length) return ["agendo","Agendó","var(--s2)"];
   if((evByC[id]||[]).some(e=>e.tipo==="diag_completado")) return ["diag","Diagnóstico","var(--muted)"];
   return ["lead","Lead","#55545a"];
@@ -1052,7 +1101,7 @@ function renderClientes(){
   let list=D.contacts.filter(c=>x.cOk(c.id)&&(x.fu==="all"||(evByC[c.id]||[]).some(e=>e.funnel_id===x.fu)||(salesByC[c.id]||[]).some(s=>s.funnel_id===x.fu))&&(evByC[c.id]||[]).some(e=>x.inR(e.occurred_at)));
   if(q) list=list.filter(c=>(c.nombre||"").toLowerCase().includes(q)||(c.email||"").toLowerCase().includes(q)||(qd.length>=4&&(c.telefono||"").replace(/\D/g,"").includes(qd)));
   if(st) list=list.filter(c=>stageOf(c.id)[0]===st);
-  const rank={compro:5,miembro:4,asistio:3,agendo:2,diag:1,lead:0};
+  const rank={compro:7,miembro:6,seguimiento:5,asistio:4,perdido:3,agendo:2,diag:1,lead:0};
   list.sort((a,b)=>rank[stageOf(b.id)[0]]-rank[stageOf(a.id)[0]]||(b.first_seen_at||"").localeCompare(a.first_seen_at||""));
   $("q-count").textContent=`${fmt(list.length)} contactos`;
   $("t-contacts").innerHTML=`<tr><th>Nombre</th><th>Contacto</th><th>Etapa</th><th>Primer toque</th><th>Origen</th><th>Funnel de entrada</th><th class="num">Toques</th><th class="num">Comprado</th></tr>`+
@@ -1070,10 +1119,10 @@ function journey(id){
   const flat=(o,p="")=>Object.entries(o).flatMap(([k,v])=>v&&typeof v==="object"?flat(v,p+k+" › "):[[p+k,v]]);
   $("modal-body").innerHTML=`
     <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h2>${esc(c.nombre||"(sin nombre)")}</h2>
-    <div class="muted" style="font-size:.85rem">${esc([c.email,c.telefono,c.pais].filter(Boolean).join(" · "))}</div></div><button class="btn" onclick="closeModal()">Cerrar</button></div>
+    <div class="muted" style="font-size:.85rem">${esc([c.email,c.telefono,c.pais].filter(Boolean).join(" · "))}</div></div><div style="display:flex;gap:8px">${ap.length?formBtn(id):""}<button class="btn" onclick="closeModal()">Cerrar</button></div></div>
     <div class="grid k6" style="margin:16px 0">${kpi("Etapa",stageOf(id)[1])}${kpi("Primer toque",fdate(c.first_seen_at),esc(srcOf(c))+(c.first_campaign?" · "+esc(c.first_campaign):""))}${kpi("Comprado",usd(sum(ss,"valor_total")),ss.map(s=>PR[s.product_id]?.nombre).join(", ")||"—")}${kpi("Pagado",usd(sum(ss,s=>s._bruto)),"saldo "+usd(sum(ss,s=>s._saldo)))}</div>
     <div class="grid c2"><div><div class="sec" style="margin-top:0">Recorrido</div><div class="tl">${ev.map(e=>`<div class="it" style="--dot:${EVC[e.tipo]||"var(--muted)"}"><div class="t">${fdt(e.occurred_at)}</div><div class="h">${EVL[e.tipo]||esc(e.tipo)}</div><div class="muted" style="font-size:.78rem">${esc(det(e))}</div></div>`).join("")||'<div class="muted">Sin eventos</div>'}</div></div>
-    <div>${ap.length?`<div class="sec" style="margin-top:0">Llamadas</div>${ap.map(a=>`<div class="card" style="padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between"><b>${fdt(a.scheduled_at)}</b><span class="pill">${esc(a.estado)}${a.resultado?" · "+esc(a.resultado):""}</span></div><div class="muted" style="font-size:.78rem">${esc(CL[a.closer_id]?.nombre||"sin closer")} · ${esc(a.inversion_declarada||"")}</div>${a.notas?`<div style="font-size:.8rem;margin-top:6px;color:var(--text-2)">${esc(a.notas)}</div>`:""}</div>`).join("")}`:""}
+    <div>${ap.length?`<div class="sec" style="margin-top:0">Llamadas</div>${ap.map(a=>`<div class="card" style="padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between"><b>${fdt(a.scheduled_at)}</b>${stPill(apState(a))}</div><div class="muted" style="font-size:.78rem">${esc(CL[a.closer_id]?.nombre||"sin closer")} · ${esc(a.inversion_declarada||"")}</div>${a.notas?`<div style="font-size:.8rem;margin-top:6px;color:var(--text-2)">${esc(a.notas)}</div>`:""}</div>`).join("")}`:""}
     ${ss.length?`<div class="sec">Compras y pagos</div>${ss.map(s=>`<div class="card" style="padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between"><b>${esc(PR[s.product_id]?.nombre)}</b>${pill(s._estado)}</div><div class="muted" style="font-size:.78rem">${fdate(s.fecha_venta)} · ${esc(s.modalidad.replace("_"," "))} · valor ${usd(s.valor_total)} · saldo ${usd(s._saldo)}${s._next?.vence?" · próxima "+fdate(s._next.vence):""}</div>${(paysBySale[s.id]||[]).map(p=>`<div style="font-size:.8rem;margin-top:4px">• ${fdate(p.fecha)} — ${usd(p.monto_bruto,2)} · ${METODO[metOf(p)]} ${p.estado!=="pagado"?pill(p.estado):""}</div>`).join("")}</div>`).join("")}`:""}
     ${(revByC[id]||[]).length?`<div class="sec">Form de la closer + análisis IA</div>${(revByC[id]||[]).slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).map(r=>`<div class="card" style="padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(r.resultado||"—")}</b><span class="muted" style="font-size:.75rem">${fdt(r.fecha)} · ${esc(r.closer||"")}</span></div>
       <div style="font-size:.8rem;margin-top:6px">${r.calificacion!=null?`Score lead <b style="color:var(--neon)">${r.calificacion}/10</b> · `:""}${r.termometro!=null?`Termómetro <b>${r.termometro}%</b> · `:""}${r.monto?"Valor "+esc(r.monto)+" · ":""}${r.plazo?esc(r.plazo)+" · ":""}${r.medio_pago?esc(r.medio_pago):""}</div>
