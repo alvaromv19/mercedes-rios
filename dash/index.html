@@ -68,6 +68,8 @@ main{padding:28px 32px 70px;max-width:1560px;margin:0 auto}
 .card-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .kpi{padding:18px 20px;overflow:hidden}
 .kpi:after{content:'';position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,rgba(57,255,96,.14),transparent 70%)}
+.kpi-click{cursor:pointer;transition:.2s}.kpi-click:hover{border-color:var(--border-2);transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 20px rgba(57,255,96,.10)}
+.kpi-more{float:right;font-size:.62rem;color:var(--neon);opacity:.7;letter-spacing:.06em}
 .kpi .l{color:var(--muted);font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.12em}
 .kpi .v{font-size:1.75rem;font-weight:900;letter-spacing:-.02em;margin-top:8px;line-height:1.05}
 .kpi .d{color:var(--text-2);font-size:.76rem;margin-top:6px}
@@ -606,7 +608,7 @@ function metrics(x){
     compradores:uniq(ht.map(s=>s.contact_id))};
 }
 const feeTxt=m=>`comisión Stripe ${usd(m.feeStripe,2)}${m.feeEst?" (estimada)":""}`+(m.feeOtros>0.004?` · otras comisiones ${usd(m.feeOtros,2)}`:"");
-const kpi=(l,v,d="",cls="")=>`<div class="card kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+const kpi=(l,v,d="",cls="",det="")=>`<div class="card kpi ${cls}${det?" kpi-click":""}"${det?` onclick="kpiDetail('${det}')" title="Ver el detalle"`:""}><div class="l">${l}${det?' <span class="kpi-more">ver ›</span>':""}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
 const initials=n=>String(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
 // Etapas sin dato en medio (p. ej. funnel sin diagnóstico) se omiten para no fabricar una fuga del 100%.
 function cleanStages(st){ return st.filter(([,v],i)=>v>0||i===0||!st.slice(i+1).some(([,w])=>w>0)); }
@@ -641,25 +643,27 @@ function render(){
   renderResumen(x,m); renderFunnel(x); renderCash(x,m); renderClosers(x); renderProductos(x); renderAcceso(); renderClientes(); try{ renderOnboarding(); }catch(e){ console.error("renderOnboarding:",e); }
 }
 
+let LASTX=null, LASTM=null;
 function renderResumen(x,m){
+  LASTX=x; LASTM=m;
   $("warn-attr").innerHTML = "";
   const cpl=m.inversion&&m.leads.length?usd(m.inversion/m.leads.length,2):"—";
   const cac=m.inversion&&m.compradores.length?usd(m.inversion/m.compradores.length):"—";
   $("kpi-main").innerHTML=[
-    kpi("Leads",fmt(m.leads.length),`CPL ${cpl}`),
-    kpi("Diagnósticos completos",fmt(m.diag.length),pct(m.diag.length,m.leads.length)+" de leads"),
-    kpi("Agendaron",fmt(m.agend.length),pct(m.agend.length,m.leads.length)+" de leads"),
-    kpi("Asistieron",fmt(m.asis.length),`Show ${pct(m.asis.length,m.asis.length+m.noshow.length)} · ${m.noshow.length} no-show`),
-    kpi("Ventas high-ticket",fmt(m.ht.length),`Cierre ${pct(m.compradores.length,m.asis.length)} sobre asistidos`),
-    kpi("Ticket promedio",m.ht.length?usd(m.contratado/m.ht.length):"—",`CAC ${cac}`),
+    kpi("Leads",fmt(m.leads.length),`CPL ${cpl}`,"","leads"),
+    kpi("Diagnósticos completos",fmt(m.diag.length),pct(m.diag.length,m.leads.length)+" de leads","","diag"),
+    kpi("Agendaron",fmt(m.agend.length),pct(m.agend.length,m.leads.length)+" de leads","","agend"),
+    kpi("Asistieron",fmt(m.asis.length),`Show ${pct(m.asis.length,m.asis.length+m.noshow.length)} · ${m.noshow.length} no-show`,"","asis"),
+    kpi("Ventas high-ticket",fmt(m.ht.length),`Cierre ${pct(m.compradores.length,m.asis.length)} sobre asistidos`,"","ventas"),
+    kpi("Ticket promedio",m.ht.length?usd(m.contratado/m.ht.length):"—",`CAC ${cac}`,"","ventas"),
   ].join("");
   $("kpi-cash").innerHTML=[
-    kpi("Facturación contratada",usd(m.contratado),`${m.ht.length} ventas del periodo`),
-    kpi("Cash collected (bruto)",usd(m.bruto),"pagos con fecha en el periodo","hero"),
-    kpi("Cash neto",usd(m.neto),feeTxt(m)),
-    kpi("Por cobrar",usd(m.saldo),`de ventas del periodo · ${pct(m.cobradoCohorte,m.contratado)} cobrado`),
+    kpi("Facturación contratada",usd(m.contratado),`${m.ht.length} ventas del periodo`,"","ventas"),
+    kpi("Cash collected (bruto)",usd(m.bruto),"pagos con fecha en el periodo","hero","cash"),
+    kpi("Cash neto",usd(m.neto),feeTxt(m),"","cash"),
+    kpi("Por cobrar",usd(m.saldo),`de ventas del periodo · ${pct(m.cobradoCohorte,m.contratado)} cobrado`,"","saldo"),
     kpi("Inversión ads",m.inversion?usd(m.inversion):"—",m.inversion?`ROAS cash ${(m.bruto/m.inversion).toFixed(2)}x`:"sin datos de gasto"),
-    kpi("Cash por lead",m.leads.length?usd(m.bruto/m.leads.length,2):"—","bruto / leads"),
+    kpi("Cash por lead",m.leads.length?usd(m.bruto/m.leads.length,2):"—","bruto / leads","","cash"),
   ].join("");
   // embudo
   const st=[["Leads",m.leads.length],["Diagnóstico completo",m.diag.length],["Agendaron",m.agend.length],["Asistieron",m.asis.length],["Compraron",m.compradores.length]];
@@ -671,6 +675,56 @@ function renderResumen(x,m){
   barChart("ch-leads",series(x,Object.values(firstEntry).map(t=>[t,1])),"Leads","var(--s1)");
   barChart("ch-sales",series(x,m.ht.map(s=>[s.fecha_venta,1])),"Ventas","var(--s1)");
 }
+// ---------------------------------------------------------------- DETALLE DE CADA TARJETA DEL RESUMEN
+function kpiDetail(k){
+  const x=LASTX, m=LASTM; if(!m) return;
+  const nm=id=>esc(C[id]?.nombre||C[id]?.email||"—");
+  const link=id=>`<a href="#" onclick="journey('${id}');return false" style="color:var(--text);font-weight:700">${nm(id)}</a>`;
+  const per=`${x.from?fdate(x.from):"inicio"} → ${x.to?fdate(x.to):"hoy"}${x.fu!=="all"?" · "+esc(F[x.fu]?.nombre||x.fu):""}`;
+  const tbl=(head,rows,foot="")=>`<div class="tw" style="max-height:62vh"><table><tr>${head.map(h=>`<th${/^\$|#/.test(h)?' class="num"':""}>${h.replace(/^[$#]/,"")}</th>`).join("")}</tr>${rows.join("")||`<tr><td colspan="${head.length}" class="muted">Sin registros.</td></tr>`}${foot}</table></div>`;
+  const dupStyle=' style="background:rgba(196,40,40,.14)"';
+  const firstOf=(ids,tipos)=>{const f={}; m.ev.filter(e=>tipos(e)&&ids.includes(e.contact_id)).forEach(e=>{ if(!f[e.contact_id]||e.occurred_at<f[e.contact_id].occurred_at) f[e.contact_id]=e; }); return f;};
+  let title="", sub="", body="";
+  if(k==="leads"){
+    const f=firstOf(m.leads,e=>ENTRY.has(e.tipo));
+    const ids=m.leads.slice().sort((a,b)=>String(f[b]?.occurred_at).localeCompare(String(f[a]?.occurred_at)));
+    title=`Leads · ${fmt(ids.length)}`; sub="Personas únicas con su primer evento de entrada en el periodo";
+    body=tbl(["Lead","Correo","Teléfono","Primer contacto","Evento","Origen","Funnel"],ids.map(id=>`<tr><td>${link(id)}</td><td class="muted">${esc(C[id]?.email||"")}</td><td class="muted">${esc(C[id]?.telefono||"")}</td><td>${fdt(f[id]?.occurred_at)}</td><td class="muted">${esc(f[id]?.tipo||"")}</td><td>${esc(srcOf(C[id]))}</td><td class="muted">${esc(F[f[id]?.funnel_id]?.nombre||"")}</td></tr>`));
+  } else if(k==="diag"){
+    const f=firstOf(m.diag,e=>e.tipo==="diag_completado");
+    const ids=m.diag.slice().sort((a,b)=>String(f[b]?.occurred_at).localeCompare(String(f[a]?.occurred_at)));
+    title=`Diagnósticos completos · ${fmt(ids.length)}`; sub="Personas únicas que completaron el diagnóstico en el periodo";
+    body=tbl(["Lead","Correo","Fecha","Ruta / resultado","Origen"],ids.map(id=>`<tr><td>${link(id)}</td><td class="muted">${esc(C[id]?.email||"")}</td><td>${fdt(f[id]?.occurred_at)}</td><td>${esc(f[id]?.data?.ruta||C[id]?.perfil?.ruta||"")}</td><td>${esc(srcOf(C[id]))}</td></tr>`));
+  } else if(k==="agend"||k==="asis"){
+    const ap=D.appointments.filter(a=>(k==="agend"?x.inR(a.booked_at||a.scheduled_at):x.inR(a.scheduled_at||a.booked_at))&&x.fOk(a.funnel_id)&&x.cOk(a.contact_id)&&(k==="agend"||a.estado==="asistio"))
+      .sort((a,b)=>String(b.scheduled_at||b.booked_at).localeCompare(String(a.scheduled_at||a.booked_at)));
+    const n=group(ap,a=>a.contact_id);
+    title=`${k==="agend"?"Agendaron":"Asistieron"} · ${fmt(Object.keys(n).length)} personas · ${fmt(ap.length)} citas`;
+    sub="La tarjeta cuenta personas únicas; en rojo, personas con más de una cita (reagendas)";
+    body=tbl(["Lead","Closer","Agendó","Cita","Estado","Resultado"],ap.map(a=>`<tr${n[a.contact_id].length>1?dupStyle:""}><td>${link(a.contact_id)}</td><td>${esc(CL[a.closer_id]?.nombre||"Sin asignar")}</td><td class="muted">${fdt(a.booked_at)}</td><td>${fdt(a.scheduled_at)}</td><td>${typeof stPill==="function"&&typeof apState==="function"?stPill(apState(a)):esc(a.estado||"")}</td><td class="muted">${esc(a.resultado||"")}</td></tr>`));
+  } else if(k==="ventas"||k==="saldo"){
+    const rows=(k==="saldo"?m.ht.filter(s=>s._saldo>0.004):m.ht).slice().sort((a,b)=>String(b.fecha_venta).localeCompare(String(a.fecha_venta)));
+    const byC=group(rows,s=>s.contact_id);
+    title=k==="saldo"?`Por cobrar · ${usd(sum(rows,s=>s._saldo))}`:`Ventas high-ticket · ${fmt(rows.length)} · ${usd(sum(rows,"valor_total"))} contratado`;
+    sub=k==="saldo"?"Ventas del periodo con saldo pendiente":"Cada venta con su valor contratado y lo cobrado de esa venta (cualquier fecha). En rojo, clientes con más de una venta en el periodo";
+    body=tbl(["Cliente","Fecha","Producto","Closer","Plan","$Contratado","$Cobrado","$Saldo","Estado"],rows.map(s=>`<tr${byC[s.contact_id].length>1?dupStyle:""}><td>${link(s.contact_id)}</td><td>${fdate(s.fecha_venta)}</td><td>${esc(PR[s.product_id]?.nombre||s.product_id)}</td><td>${esc(CL[s.closer_id]?.nombre||"Sin asignar")}</td><td class="muted">${esc(String(s.modalidad||"").replace("_"," "))}</td><td class="num">${usd(s.valor_total)}</td><td class="num">${usd(s._bruto)}</td><td class="num">${usd(s._saldo)}</td><td>${pill(s._estado)}</td></tr>`),
+      `<tr class="tot"><td colspan="5">Total</td><td class="num">${usd(sum(rows,"valor_total"))}</td><td class="num">${usd(sum(rows,s=>s._bruto))}</td><td class="num">${usd(sum(rows,s=>s._saldo))}</td><td></td></tr>`);
+  } else if(k==="cash"){
+    const ps=m.pays.slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+    // posible duplicado: mismo cliente y mismo monto con ≤ 4 días de diferencia
+    const dup=new Set(); ps.forEach((p,i)=>ps.forEach((q,j)=>{ if(i<j&&p.contact_id===q.contact_id&&+p.monto_bruto===+q.monto_bruto&&Math.abs(new Date(p.fecha)-new Date(q.fecha))<=4*864e5){dup.add(p.id);dup.add(q.id);} }));
+    const ORG={stripe:"Stripe (sync)",ghl:"Form closer",manual:"Manual",backfill:"Histórico"};
+    title=`Cash collected · ${usd(m.bruto)} bruto · ${usd(m.neto)} neto`;
+    sub=`${fmt(ps.length)} pagos con fecha en el periodo${dup.size?` · <b style="color:#ff8a83">${dup.size} marcados como posible duplicado (mismo cliente y monto, ≤ 4 días)</b>`:" · sin duplicados detectados"}`;
+    const totC={}; ps.forEach(p=>totC[p.contact_id]=(totC[p.contact_id]||0)+ +p.monto_bruto);
+    body=tbl(["Fecha","Cliente","Venta","Método","Registrado por","$Bruto","$Comisión","$Neto","$Total del cliente"],ps.map(p=>{const s=salesById[p.sale_id];
+      return `<tr${dup.has(p.id)?dupStyle:""}><td>${fdt(p.fecha)}</td><td>${link(p.contact_id)}</td><td class="muted">${s?esc(PR[s.product_id]?.nombre||"")+" · "+usd(s.valor_total):"sin venta"}</td><td>${typeof metPill==="function"?metPill(p):esc(p.metodo||"")}</td><td class="muted">${ORG[p.origen]||esc(p.origen||"")}</td><td class="num">${usd(p.monto_bruto,2)}</td><td class="num">${usd(p.fee,2)}</td><td class="num">${usd(p.monto_bruto-p.fee,2)}</td><td class="num muted">${usd(totC[p.contact_id],2)}</td></tr>`;}),
+      `<tr class="tot"><td colspan="5">Total</td><td class="num">${usd(m.bruto,2)}</td><td class="num">${usd(m.fee,2)}</td><td class="num">${usd(m.neto,2)}</td><td></td></tr>`);
+  }
+  $("modal-body").innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><h2>${title}</h2><div class="muted" style="font-size:.8rem;margin-top:4px">${sub}</div><div class="muted" style="font-size:.72rem;margin-top:2px">Periodo: ${per}</div></div><button class="btn" onclick="closeModal()">Cerrar</button></div><div style="margin-top:14px">${body}</div>`;
+  $("modal").classList.add("on");
+}
+
 function series(x,pairs){
   const agg={}; pairs.forEach(([t,v])=>{const d=day(t); if(d) agg[d]=(agg[d]||0)+v;});
   const keys=Object.keys(agg).sort(); if(!keys.length) return {labels:[],data:[]};
