@@ -1195,7 +1195,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeModal(); });
 // ---------------------------------------------------------------- REGISTRO MANUAL (admin)
 function openPay(){
   const open=D.sales.filter(s=>s._saldo>0).sort((a,b)=>(C[a.contact_id]?.nombre||"").localeCompare(C[b.contact_id]?.nombre||""));
-  $("modal-body").innerHTML=`<h2>Registrar pago manual</h2><p class="muted" style="font-size:.82rem;margin-bottom:14px">Cuotas posteriores pagadas por Zelle, transferencia, PayPal, efectivo o con un link directo de Stripe creado fuera de GHL. Los cobros con links de Stripe de GHL entran solos: no los registres aquí. No repitas el cobro inicial que la closer ya cargó en el form.</p>
+  $("modal-body").innerHTML=`<h2>Registrar pago manual</h2><p class="muted" style="font-size:.82rem;margin-bottom:14px">Desde la 2ª cuota los cobros los registra el equipo aquí (las closers ya no llenan form). Registra lo pagado por Zelle, transferencia, efectivo, PayPal fuera de GHL o un link directo de Stripe creado fuera de GHL. Los cobros con links de Stripe o PayPal de GHL entran solos: no los registres aquí. Si ya existe un pago igual, el sistema te avisa antes de guardar.</p>
    <div class="form"><label style="grid-column:1/-1">Venta<select id="p-sale" class="sel">${open.map(s=>`<option value="${s.id}">${esc(C[s.contact_id]?.nombre)} — ${esc(PR[s.product_id]?.nombre)} · saldo ${usd(s._saldo)}</option>`).join("")}</select></label>
    <label>Monto (USD)<input id="p-monto" class="sel" type="number" step="0.01"></label><label>Fecha<input id="p-fecha" class="sel" type="date" value="${today()}"></label>
    <label>Método<select id="p-met" class="sel"><option value="zelle">Zelle</option><option value="transferencia">Transferencia</option><option value="paypal">PayPal</option><option value="efectivo">Efectivo</option><option value="otro">Otro</option><option value="stripe">Stripe · link directo (fuera de GHL)</option></select></label><label>Comisión/fee<input id="p-fee" class="sel" type="number" step="0.01" value="0"></label></div>
@@ -1205,6 +1205,10 @@ function openPay(){
 async function savePay(){
   const s=salesById[$("p-sale").value]; const monto=+$("p-monto").value; if(!s||!(monto>0)) return alert("Monto inválido");
   const row={sale_id:s.id,contact_id:s.contact_id,fecha:$("p-fecha").value+"T12:00:00-05:00",monto_bruto:monto,fee:+$("p-fee").value||0,metodo:$("p-met").value,origen:"manual",estado:"pagado"};
+  // anti-duplicado: mismo cliente y monto en ±7 días (p. ej. la cuota ya entró sola desde Stripe/PayPal de GHL)
+  const t=new Date(row.fecha).getTime();
+  const dup=D.payments.filter(p=>p.contact_id===s.contact_id&&+p.monto_bruto===monto&&p.estado!=="fallido"&&Math.abs(new Date(p.fecha).getTime()-t)<=7*864e5);
+  if(dup.length&&!confirm(`Ya hay ${dup.length} pago(s) de ${usd(monto)} de ${C[s.contact_id]?.nombre||"este cliente"} en ±7 días:\n`+dup.map(p=>`• ${fdate(p.fecha)} · ${p.metodo||""} · ${p.origen||""}`).join("\n")+`\n\n¿Es un cobro distinto (otra cuota)? Aceptar = registrar igual · Cancelar = no registrar`)) return;
   if(LIVE){ const {error}=await sb.from("payments").insert(row); if(error) return alert(error.message);
     await sb.from("events").insert({contact_id:s.contact_id,funnel_id:s.funnel_id,tipo:"pago",occurred_at:row.fecha,origen:"manual",data:{monto,metodo:row.metodo}}); await load(); }
   else { D.payments.push({...row,id:crypto.randomUUID()}); index(); }
