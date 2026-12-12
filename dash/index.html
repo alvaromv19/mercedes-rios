@@ -543,7 +543,7 @@ const isHT=s=>PR[s.product_id]?.tipo!=="membresia";
 // Método de cobro normalizado. Todo cobro con tarjeta/link de pago es Stripe.
 const METODO={stripe:"Stripe",zelle:"Zelle",transferencia:"Transferencia",paypal:"PayPal",efectivo:"Efectivo",otro:"Otro",sin_dato:"Sin dato",tarjeta_sin_stripe:"Tarjeta sin cargo en Stripe"};
 // Solo es "Stripe" lo que existe en Stripe (origen stripe, sincronizado). Tarjeta declarada en el form sin cargo en Stripe = sin confirmar.
-const metOf=p=>{const v=String(p?.metodo||"").toLowerCase(); if(p?.origen==="stripe"||v==="stripe") return "stripe"; if(/stripe|tarjeta|card|link/.test(v)) return p?.origen==="backfill"?"stripe":"tarjeta_sin_stripe";
+const metOf=p=>{const v=String(p?.metodo||"").toLowerCase(); if(/paypal/.test(v)) return "paypal"; if(p?.origen==="stripe"||v==="stripe") return "stripe"; if(/stripe|tarjeta|card|link/.test(v)) return p?.origen==="backfill"?"stripe":"tarjeta_sin_stripe";
   if(/zelle/.test(v)) return "zelle"; if(/transfer|dep[oó]sito|banc/.test(v)) return "transferencia"; if(/paypal/.test(v)) return "paypal"; if(/efectivo|cash/.test(v)) return "efectivo"; return v?"otro":"sin_dato";};
 const ORIGEN={stripe:"Stripe (automático)",ghl:"Form de la closer",manual:"Registro manual",backfill:"Histórico"};
 const metPill=p=>{const k=metOf(p); return `<span class="pill"><i style="background:${k==="stripe"?"#8b7cff":k==="tarjeta_sin_stripe"?"var(--crit)":k==="zelle"?"var(--s2)":"var(--s3)"}"></i>${METODO[k]}</span>`;};
