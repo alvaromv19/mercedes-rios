@@ -1164,7 +1164,9 @@ function renderClientes(){
     toque:c=>c.first_seen_at||"",origen:c=>srcOf(c).toLowerCase(),funnel:c=>(F[c.first_funnel_id]?.nombre||"").toLowerCase(),
     toques:c=>(evByC[c.id]||[]).length,comprado:c=>sum(salesByC[c.id]||[],"valor_total")};
   const {k,dir}=CL_SORT, f=KEY[k];
-  list.sort((a,b)=>{const va=f(a),vb=f(b); const r=typeof va==="number"?va-vb:String(va).localeCompare(String(vb),"es");
+  list.sort((a,b)=>{const va=f(a),vb=f(b);
+    if(typeof va!=="number"&&(!va)!==(!vb)) return va?-1:1;   // vacíos ("sin nombre", "—") siempre al final
+    const r=typeof va==="number"?va-vb:String(va).localeCompare(String(vb),"es");
     return dir*r||rank[stageOf(b.id)[0]]-rank[stageOf(a.id)[0]]||(b.first_seen_at||"").localeCompare(a.first_seen_at||"");});
   $("q-count").textContent=`${fmt(list.length)} contactos`;
   const th=(id,l,num)=>`<th class="sortable${num?" num":""}" onclick="sortCl('${id}')">${l}<span class="sort-ar">${k===id?(dir<0?" ▼":" ▲"):" ↕"}</span></th>`;
