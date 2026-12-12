@@ -220,6 +220,7 @@ tr.tot td{font-weight:800;color:var(--neon);border-top:1px solid var(--border-2)
 .onb-tag{font-size:.7rem;padding:2px 8px;border-radius:8px;background:rgba(27,122,52,.22);border:1px solid var(--border-2);color:var(--text-2)}
 .onb-note-m{padding:12px 14px;border-radius:10px;border:1px solid rgba(45,212,191,.35);background:rgba(45,212,191,.07);font-size:.82rem;margin-bottom:14px}
 @media(max-width:900px){.onb-pillars{grid-template-columns:repeat(2,1fr)}.onb-mkt,.onb-qa-grid{grid-template-columns:1fr}}
+th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover{color:var(--neon)}th.sortable .sort-ar{opacity:.45;font-size:.85em}th.sortable:hover .sort-ar{opacity:1}
 </style>
 </head>
 <body>
@@ -1149,6 +1150,8 @@ function stageOf(id){
   if((evByC[id]||[]).some(e=>e.tipo==="diag_completado")) return ["diag","Diagnóstico","var(--muted)"];
   return ["lead","Lead","#55545a"];
 }
+let CL_SORT={k:"etapa",dir:-1};
+function sortCl(k){ CL_SORT = CL_SORT.k===k ? {k,dir:-CL_SORT.dir} : {k,dir:["nombre","contacto","origen","funnel"].includes(k)?1:-1}; renderClientes(); }
 function renderClientes(){
   const x=ctx(); const q=$("q").value.trim().toLowerCase(), st=$("q-stage").value;
   const qd=q.replace(/\D/g,"");
@@ -1156,9 +1159,16 @@ function renderClientes(){
   if(q) list=list.filter(c=>(c.nombre||"").toLowerCase().includes(q)||(c.email||"").toLowerCase().includes(q)||(qd.length>=4&&(c.telefono||"").replace(/\D/g,"").includes(qd)));
   if(st) list=list.filter(c=>stageOf(c.id)[0]===st);
   const rank={compro:7,miembro:6,seguimiento:5,asistio:4,perdido:3,agendo:2,diag:1,lead:0};
-  list.sort((a,b)=>rank[stageOf(b.id)[0]]-rank[stageOf(a.id)[0]]||(b.first_seen_at||"").localeCompare(a.first_seen_at||""));
+  // orden por columna (clic en el encabezado; 2º clic invierte). Por defecto: etapa ↓, luego primer toque ↓
+  const KEY={nombre:c=>(c.nombre||"").toLowerCase(),contacto:c=>(c.email||c.telefono||"").toLowerCase(),etapa:c=>rank[stageOf(c.id)[0]],
+    toque:c=>c.first_seen_at||"",origen:c=>srcOf(c).toLowerCase(),funnel:c=>(F[c.first_funnel_id]?.nombre||"").toLowerCase(),
+    toques:c=>(evByC[c.id]||[]).length,comprado:c=>sum(salesByC[c.id]||[],"valor_total")};
+  const {k,dir}=CL_SORT, f=KEY[k];
+  list.sort((a,b)=>{const va=f(a),vb=f(b); const r=typeof va==="number"?va-vb:String(va).localeCompare(String(vb),"es");
+    return dir*r||rank[stageOf(b.id)[0]]-rank[stageOf(a.id)[0]]||(b.first_seen_at||"").localeCompare(a.first_seen_at||"");});
   $("q-count").textContent=`${fmt(list.length)} contactos`;
-  $("t-contacts").innerHTML=`<tr><th>Nombre</th><th>Contacto</th><th>Etapa</th><th>Primer toque</th><th>Origen</th><th>Funnel de entrada</th><th class="num">Toques</th><th class="num">Comprado</th></tr>`+
+  const th=(id,l,num)=>`<th class="sortable${num?" num":""}" onclick="sortCl('${id}')">${l}<span class="sort-ar">${k===id?(dir<0?" ▼":" ▲"):" ↕"}</span></th>`;
+  $("t-contacts").innerHTML=`<tr>${th("nombre","Nombre")}${th("contacto","Contacto")}${th("etapa","Etapa")}${th("toque","Primer toque")}${th("origen","Origen")}${th("funnel","Funnel de entrada")}${th("toques","Toques",1)}${th("comprado","Comprado",1)}</tr>`+
     list.slice(0,500).map(c=>{const [,l,col]=stageOf(c.id); return `<tr class="click" onclick="journey('${c.id}')"><td>${esc(c.nombre||"(sin nombre)")}</td><td class="muted">${esc(c.email||c.telefono||"—")}</td><td><span class="pill"><i style="background:${col}"></i>${l}</span></td><td>${fdate(c.first_seen_at)}</td><td>${esc(srcOf(c))}</td><td class="muted">${esc(F[c.first_funnel_id]?.nombre||"—")}</td><td class="num">${(evByC[c.id]||[]).length}</td><td class="num">${usd(sum(salesByC[c.id]||[],"valor_total"))}</td></tr>`;}).join("")+
     (list.length>500?`<tr><td colspan="8" class="muted">Mostrando 500 de ${fmt(list.length)} · usa el buscador</td></tr>`:"");
 }
