@@ -235,6 +235,9 @@
 
   /* Bloque revelado a partir del punto del video */
   #despues{animation:fadeUp .65s ease both}
+  /* Sin botones de pago en la página: el botón lo pone Vturb */
+  body.sin-botones [data-checkout],body.sin-botones #sticky{display:none!important}
+  body.sin-botones .cta-hero{padding-top:0}
 
   .cta-hero{
     max-width:640px;
@@ -505,7 +508,7 @@
   </div>
 </header>
 
-<!-- TODO LO QUE APARECE RECIÉN AL LLEGAR AL PUNTO DEL VIDEO (804 s / 13:24) -->
+<!-- TODO LO QUE APARECE RECIÉN AL LLEGAR AL PUNTO DEL VIDEO (585 s / 9:45) -->
 <main id="despues" hidden>
 
   <!-- CTA inmediato debajo del video + WhatsApp de dudas -->
@@ -728,7 +731,8 @@
    ===================================================================== */
 var CONFIG = {
   VIDEO_ID: '6b21a5d83ffca7e64ae4090d',   // ID del video en Vturb
-  MOSTRAR_EN_SEG: 804,         // 804 s = 13:24 («Haz clic en el botón»). Si prefieres al iniciar la oferta: 724 (12:04).
+  MOSTRAR_EN_SEG: 585,         // 585 s = 9:45: aparece el resto de la información (precio, garantía, etc.).
+  MOSTRAR_BOTONES: false,      // false = la página NO muestra botones de pago: el botón sale dentro de Vturb (13:24). Con ?ver=todo o si el video no carga, sí se muestran.
   CHECKOUT_47: 'https://app.lifeofnena.com/ruta-black-checkout',
   CHECKOUT_99: '',             // Si queda vacío, usa el mismo enlace de arriba.
   LUGARES_TOTAL: 20,
@@ -746,6 +750,9 @@ var CONFIG = {
   var KEY = 'rb_vsl_visto_' + C.VIDEO_ID;
   var params = new URLSearchParams(location.search);
   var revelado = false;
+
+  /* Botones de pago: ocultos (los pone Vturb), salvo ?ver=todo */
+  if (C.MOSTRAR_BOTONES === false && params.get('ver') !== 'todo') document.body.classList.add('sin-botones');
 
   /* Parámetro de prueba: ?reset=1 borra el estado guardado */
   if (params.get('reset') === '1') {
@@ -852,7 +859,7 @@ var CONFIG = {
     if (d.type === 'videoEnded' || d.type === 'ended') revelar();
   });
   /* Respaldo: si el reproductor no da señales en 20 segundos (no cargó), mostramos la oferta para no dejar la página sin botón */
-  setTimeout(function(){ if (!listo && !revelado) revelar(); }, 20000);
+  setTimeout(function(){ if (!listo && !revelado) { document.body.classList.remove('sin-botones'); revelar(); } }, 20000);
 })();
 </script>
 </body>
