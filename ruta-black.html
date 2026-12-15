@@ -235,8 +235,10 @@
 
   /* Bloque revelado a partir del punto del video */
   #despues{animation:fadeUp .65s ease both}
-  /* Sin botones de pago en la página: el botón lo pone Vturb */
-  body.sin-botones [data-checkout],body.sin-botones #sticky{display:none!important}
+  /* El pago va por el botón de Vturb: el botón justo debajo del video se oculta y los demás suben al video */
+  body.sin-botones .cta-hero [data-checkout]{display:none!important}
+  .video{transition:box-shadow .3s ease}
+  .video.llamar{box-shadow:0 0 0 3px #F2C94C,0 0 46px rgba(242,201,76,.55)}
   body.sin-botones .cta-hero{padding-top:0}
 
   .cta-hero{
@@ -732,7 +734,7 @@
 var CONFIG = {
   VIDEO_ID: '6b21a5d83ffca7e64ae4090d',   // ID del video en Vturb
   MOSTRAR_EN_SEG: 585,         // 585 s = 9:45: aparece el resto de la información (precio, garantía, etc.).
-  MOSTRAR_BOTONES: false,      // false = la página NO muestra botones de pago: el botón sale dentro de Vturb (13:24). Con ?ver=todo o si el video no carga, sí se muestran.
+  MOSTRAR_BOTONES: false,      // false = el pago va SOLO por el botón de Vturb: los botones de la página suben al video. Con ?ver=todo o si el video no carga, van directo al pago.
   CHECKOUT_47: 'https://app.lifeofnena.com/ruta-black-checkout',
   CHECKOUT_99: '',             // Si queda vacío, usa el mismo enlace de arriba.
   LUGARES_TOTAL: 20,
@@ -804,6 +806,17 @@ var CONFIG = {
     }
   }
   pintarLugares(C.LUGARES_TOMADOS);
+
+  /* Botones de la página → subir al video, donde está el botón de pago de Vturb (así todas las ventas pasan por Vturb) */
+  document.addEventListener('click', function(ev){
+    var a = ev.target.closest ? ev.target.closest('[data-checkout]') : null;
+    if (!a || !document.body.classList.contains('sin-botones')) return;
+    ev.preventDefault();
+    var v = $('#video');
+    v.scrollIntoView({behavior:'smooth', block:'center'});
+    v.classList.add('llamar');
+    setTimeout(function(){ v.classList.remove('llamar'); }, 2600);
+  });
 
   /* Avisos reales (solo si conectas CUPOS_URL) */
   function avisos(lista){
