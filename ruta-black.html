@@ -734,7 +734,7 @@
 var CONFIG = {
   VIDEO_ID: '6b21a5d83ffca7e64ae4090d',   // ID del video en Vturb
   MOSTRAR_EN_SEG: 585,         // 585 s = 9:45: aparece el resto de la información (precio, garantía, etc.).
-  MOSTRAR_BOTONES: false,      // false = el pago va SOLO por el botón de Vturb: los botones de la página suben al video. Con ?ver=todo o si el video no carga, van directo al pago.
+  MOSTRAR_BOTONES: false,      // false = el pago va SOLO por el botón de Vturb: todos los botones de la página suben al video (ninguno abre el checkout).
   CHECKOUT_47: 'https://app.lifeofnena.com/ruta-black-checkout',
   CHECKOUT_99: '',             // Si queda vacío, usa el mismo enlace de arriba.
   LUGARES_TOTAL: 20,
@@ -754,7 +754,8 @@ var CONFIG = {
   var revelado = false;
 
   /* Botones de pago: ocultos (los pone Vturb), salvo ?ver=todo */
-  if (C.MOSTRAR_BOTONES === false && params.get('ver') !== 'todo') document.body.classList.add('sin-botones');
+  var PAGO_POR_VTURB = C.MOSTRAR_BOTONES === false;
+  if (PAGO_POR_VTURB) document.body.classList.add('sin-botones');
 
   /* Parámetro de prueba: ?reset=1 borra el estado guardado */
   if (params.get('reset') === '1') {
@@ -791,7 +792,8 @@ var CONFIG = {
     var q = location.search;
 
     $$('[data-checkout]').forEach(function(a){
-      a.href = url + (q ? (url.indexOf('?') > -1 ? '&' + q.slice(1) : q) : '');
+      a.href = PAGO_POR_VTURB ? '#video' : url + (q ? (url.indexOf('?') > -1 ? '&' + q.slice(1) : q) : '');
+      a.removeAttribute('target');
       a.textContent = a.textContent.replace(/\$\d+/, precio);
     });
 
@@ -810,7 +812,7 @@ var CONFIG = {
   /* Botones de la página → subir al video, donde está el botón de pago de Vturb (así todas las ventas pasan por Vturb) */
   document.addEventListener('click', function(ev){
     var a = ev.target.closest ? ev.target.closest('[data-checkout]') : null;
-    if (!a || !document.body.classList.contains('sin-botones')) return;
+    if (!a || !PAGO_POR_VTURB) return;
     ev.preventDefault();
     var v = $('#video');
     v.scrollIntoView({behavior:'smooth', block:'center'});
@@ -872,7 +874,7 @@ var CONFIG = {
     if (d.type === 'videoEnded' || d.type === 'ended') revelar();
   });
   /* Respaldo: si el reproductor no da señales en 20 segundos (no cargó), mostramos la oferta para no dejar la página sin botón */
-  setTimeout(function(){ if (!listo && !revelado) { document.body.classList.remove('sin-botones'); revelar(); } }, 20000);
+  setTimeout(function(){ if (!listo && !revelado) revelar(); }, 20000);
 })();
 </script>
 </body>
