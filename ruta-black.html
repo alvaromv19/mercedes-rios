@@ -232,7 +232,6 @@
     box-shadow:0 24px 70px rgba(0,0,0,.68),0 0 40px rgba(27,122,52,.18);
   }
   .video iframe{display:block}
-  .rb-marca{display:none}
 
   /* Bloque revelado a partir del punto del video */
   #despues{animation:fadeUp .65s ease both}
@@ -502,8 +501,6 @@
     <span class="sound">🔊 Activa el sonido</span>
     <div class="video" id="video">
       <div id="ifr_6b21a5d83ffca7e64ae4090d_wrapper" style="margin: 0 auto; width: 100%; "> <div style="position: relative; padding: 56.25% 0 0 0;" id="ifr_6b21a5d83ffca7e64ae4090d_aspect"> <iframe frameborder="0" allowfullscreen src="about:blank" id="ifr_6b21a5d83ffca7e64ae4090d" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;" referrerpolicy="origin" onload=" this.onload=null, this.src='https://scripts.converteai.net/b756d929-0528-4038-bfcb-0ff7efa65e9b/players/6b21a5d83ffca7e64ae4090d/v4/embed.html' +(location.search||'?') +'&vl=' +encodeURIComponent(location.href)"></iframe> </div> </div>
-      <!-- Marca invisible: Vturb la muestra al llegar al segundo indicado y eso revela la oferta -->
-      <div class="rb-marca" id="rbMarca"></div>
     </div>
   </div>
 </header>
@@ -840,29 +837,21 @@ var CONFIG = {
   }
 
   /* Sincronización con Vturb.
-     El SDK avisa con 'player:ready'. Le pedimos que muestre la marca invisible (#rbMarca)
-     al llegar al segundo indicado; cuando la marca se hace visible, revelamos la oferta. */
-  var marca = $('#rbMarca');
-  if (marca && !revelado) {
-    new MutationObserver(function(){
-      if (marca.style.display && marca.style.display !== 'none') revelar();
-    }).observe(marca, { attributes: true, attributeFilter: ['style', 'class'] });
-  }
+     El reproductor (iframe) le manda mensajes a la página. 'videoTimeUpdate' trae el segundo real
+     de reproducción (ya con sonido; el autoplay silencioso manda 'smartautoplayTimeUpdate' y no cuenta). */
   var listo = false;
-  function conectar(pl){
-    if (listo || revelado || !pl) return;
+  window.addEventListener('message', function(ev){
+    if (revelado) return;
+    var d = ev.data;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch(e){ return; } }
+    if (!d || typeof d !== 'object' || String(d.mime || '').indexOf('smartplayer') !== 0) return;
+    if (d.id && d.id !== C.VIDEO_ID) return;
     listo = true;
-    try {
-      if (typeof pl.displayHiddenElements === 'function') {
-        pl.displayHiddenElements(segObjetivo, ['#rbMarca'], { persist: false });
-      }
-    } catch(e){}
-  }
-  document.addEventListener('player:ready', function(ev){
-    var pl = (ev && ev.detail && ev.detail.player) || document.querySelector('vturb-smartplayer');
-    conectar(pl);
+    var t = d.payload && typeof d.payload.time === 'number' ? d.payload.time : NaN;
+    if (d.type === 'videoTimeUpdate' && t >= segObjetivo) revelar();
+    if (d.type === 'videoEnded' || d.type === 'ended') revelar();
   });
-  /* Respaldo: si el player no responde en 20 segundos, mostramos la oferta para no dejar la página sin botón */
+  /* Respaldo: si el reproductor no da señales en 20 segundos (no cargó), mostramos la oferta para no dejar la página sin botón */
   setTimeout(function(){ if (!listo && !revelado) revelar(); }, 20000);
 })();
 </script>
