@@ -12,9 +12,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 
-<!-- Scripts oficiales de Wistia (carga anticipada para el VSL) -->
-<script src="https://fast.wistia.com/player.js" async></script>
-<script src="https://fast.wistia.com/embed/y1ltazq2f9.js" async type="module"></script>
+<!-- Player de Vturb (ConverteAI) -->
+<script type="text/javascript"> var s=document.createElement("script"); s.src="https://scripts.converteai.net/lib/js/smartplayer-wc/v4/sdk.js", s.async=!0,document.head.appendChild(s); </script>
 
 <style>
   :root{
@@ -221,7 +220,7 @@
     text-transform:uppercase;
   }
 
-  /* Contenedor Wistia */
+  /* Contenedor del video (Vturb) */
   .video{
     margin:14px auto 0;
     max-width:860px;
@@ -232,13 +231,8 @@
     position:relative;
     box-shadow:0 24px 70px rgba(0,0,0,.68),0 0 40px rgba(27,122,52,.18);
   }
-  wistia-player[media-id='y1ltazq2f9']:not(:defined){
-    background:center / contain no-repeat url('https://fast.wistia.com/embed/medias/y1ltazq2f9/swatch');
-    display:block;
-    filter:blur(5px);
-    padding-top:56.25%;
-  }
-  .video wistia-player{width:100%;display:block}
+  .video iframe{display:block}
+  .rb-marca{display:none}
 
   /* Bloque revelado a partir del punto del video */
   #despues{animation:fadeUp .65s ease both}
@@ -498,7 +492,7 @@
   </div>
 </div>
 
-<!-- HERO ULTRA LIMPIO: Solo titular, subtítulo breve y el VSL de Wistia -->
+<!-- HERO ULTRA LIMPIO: Solo titular, subtítulo breve y el VSL (Vturb) -->
 <header class="hero">
   <div class="glow" aria-hidden="true"></div>
   <div class="w w-video">
@@ -507,7 +501,9 @@
     <p class="sub"><b>Vivas allá o fuera del país.</b> Mira este video completo para conocer el camino paso a paso.</p>
     <span class="sound">🔊 Activa el sonido</span>
     <div class="video" id="video">
-      <wistia-player media-id="y1ltazq2f9" aspect="1.7777777777777777"></wistia-player>
+      <div id="ifr_6b21a5d83ffca7e64ae4090d_wrapper" style="margin: 0 auto; width: 100%; "> <div style="position: relative; padding: 56.25% 0 0 0;" id="ifr_6b21a5d83ffca7e64ae4090d_aspect"> <iframe frameborder="0" allowfullscreen src="about:blank" id="ifr_6b21a5d83ffca7e64ae4090d" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;" referrerpolicy="origin" onload=" this.onload=null, this.src='https://scripts.converteai.net/b756d929-0528-4038-bfcb-0ff7efa65e9b/players/6b21a5d83ffca7e64ae4090d/v4/embed.html' +(location.search||'?') +'&vl=' +encodeURIComponent(location.href)"></iframe> </div> </div>
+      <!-- Marca invisible: Vturb la muestra al llegar al segundo indicado y eso revela la oferta -->
+      <div class="rb-marca" id="rbMarca"></div>
     </div>
   </div>
 </header>
@@ -734,7 +730,7 @@
    CONFIGURACIÓN · lo único que necesitas editar
    ===================================================================== */
 var CONFIG = {
-  WISTIA_ID: 'y1ltazq2f9',
+  VIDEO_ID: '6b21a5d83ffca7e64ae4090d',   // ID del video en Vturb
   MOSTRAR_EN_SEG: 804,         // 804 s = 13:24 («Haz clic en el botón»). Si prefieres al iniciar la oferta: 724 (12:04).
   CHECKOUT_47: 'https://app.lifeofnena.com/ruta-black-checkout',
   CHECKOUT_99: '',             // Si queda vacío, usa el mismo enlace de arriba.
@@ -750,7 +746,7 @@ var CONFIG = {
   var C = CONFIG;
   var $ = function(s){ return document.querySelector(s); };
   var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
-  var KEY = 'rb_vsl_visto_' + C.WISTIA_ID;
+  var KEY = 'rb_vsl_visto_' + C.VIDEO_ID;
   var params = new URLSearchParams(location.search);
   var revelado = false;
 
@@ -839,36 +835,35 @@ var CONFIG = {
   /* Si ya vio el video antes o abrió ?ver=todo, mostrar de inmediato */
   var visto = false;
   try { visto = localStorage.getItem(KEY) === '1'; } catch(e){}
-  if (!C.WISTIA_ID || params.get('ver') === 'todo' || (visto && isNaN(segParam))) {
+  if (!C.VIDEO_ID || params.get('ver') === 'todo' || (visto && isNaN(segParam))) {
     revelar();
   }
 
-  /* Sincronización con Wistia Aurora (<wistia-player>) */
-  var player = $('wistia-player[media-id="' + C.WISTIA_ID + '"]') || $('wistia-player');
-  function verificarTiempo(secEvento){
-    if (revelado || !player) return;
-    var actual = 0;
-    if (typeof secEvento === 'number' && !isNaN(secEvento)) actual = Math.max(actual, secEvento);
-    if (typeof player.currentTime === 'number' && !isNaN(player.currentTime)) actual = Math.max(actual, player.currentTime);
-    if (actual >= segObjetivo || player.ended) {
-      revelar();
-    }
+  /* Sincronización con Vturb.
+     El SDK avisa con 'player:ready'. Le pedimos que muestre la marca invisible (#rbMarca)
+     al llegar al segundo indicado; cuando la marca se hace visible, revelamos la oferta. */
+  var marca = $('#rbMarca');
+  if (marca && !revelado) {
+    new MutationObserver(function(){
+      if (marca.style.display && marca.style.display !== 'none') revelar();
+    }).observe(marca, { attributes: true, attributeFilter: ['style', 'class'] });
   }
-
-  if (player && !revelado) {
-    player.addEventListener('second-change', function(e){
-      var s = (e && e.detail && typeof e.detail.second === 'number') ? e.detail.second : undefined;
-      verificarTiempo(s);
-    });
-    player.addEventListener('time-update', function(){ verificarTiempo(); });
-    player.addEventListener('ended', revelar);
-
-    /* Respaldo cada 1 segundo por si el navegador omite algún evento custom */
-    var poll = setInterval(function(){
-      if (revelado) { clearInterval(poll); return; }
-      verificarTiempo();
-    }, 1000);
+  var listo = false;
+  function conectar(pl){
+    if (listo || revelado || !pl) return;
+    listo = true;
+    try {
+      if (typeof pl.displayHiddenElements === 'function') {
+        pl.displayHiddenElements(segObjetivo, ['#rbMarca'], { persist: false });
+      }
+    } catch(e){}
   }
+  document.addEventListener('player:ready', function(ev){
+    var pl = (ev && ev.detail && ev.detail.player) || document.querySelector('vturb-smartplayer');
+    conectar(pl);
+  });
+  /* Respaldo: si el player no responde en 20 segundos, mostramos la oferta para no dejar la página sin botón */
+  setTimeout(function(){ if (!listo && !revelado) revelar(); }, 20000);
 })();
 </script>
 </body>
