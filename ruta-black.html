@@ -423,6 +423,11 @@
 
   /* Cierre final */
   .final{text-align:center}
+  .diag-sec{text-align:center}
+  .diag-sec .card{max-width:620px;margin:0 auto;padding:26px 22px}
+  .diag-sec h3{font-size:clamp(20px,3.2vw,24px);margin-bottom:8px}
+  .diag-sec p{color:var(--body-text);margin:0 auto 18px;max-width:520px}
+  .diag-sec .ghost{display:inline-block}
   .final .glow{width:600px;height:380px;top:-60px;left:50%;transform:translateX(-50%)}
   .final .lede2{margin:12px auto 24px}
 
@@ -697,6 +702,17 @@
       </div>
     </div>
   </section>
+
+  <!-- Para quien no compra todavía: diagnóstico (guarda su WhatsApp y su ruta) -->
+  <section class="diag-sec">
+    <div class="w">
+      <div class="card">
+        <h3>¿Todavía no sabes por dónde empezar?</h3>
+        <p>Haz tu diagnóstico en 2 minutos. Te digo cuál es tu punto de partida, tu primera llave y lo que te va a frenar.</p>
+        <a class="ghost" id="irDiag" href="/ruta-black-diagnostico?desde=vsl">Hacer mi diagnóstico</a>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer>
@@ -712,6 +728,13 @@
 <div class="toast card" id="toast" role="status" aria-live="polite"></div>
 
 <script>
+/* Link al diagnóstico conservando el rastreo (utm, mc_id, ig) */
+(function(){
+  var a = document.getElementById('irDiag'); if (!a) return;
+  var q = new URLSearchParams(location.search), o = new URLSearchParams('desde=vsl');
+  ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','mc_id','ig'].forEach(function(k){ if (q.get(k)) o.set(k, q.get(k)); });
+  a.href = '/ruta-black-diagnostico?' + o.toString();
+})();
 /* Saludo personalizado si la persona viene del diagnóstico (ruta-black-diagnostico) */
 (function(){
   var RUTAS = {
@@ -731,7 +754,7 @@
   var t = document.getElementById('diag-t'); if (!t) return;
   t.appendChild(document.createTextNode((nom ? nom + ', tu' : 'Tu') + ' punto de partida es '));
   var b1 = document.createElement('b'); b1.textContent = x[0]; t.appendChild(b1);
-  t.appendChild(document.createTextNode(' y tu primera llave es ' + x[1] + '. En este video te muestro cómo se abre, paso a paso.'));
+  t.appendChild(document.createTextNode(' y tu primera llave es ' + x[1] + '. Dentro de Ruta Black te muestro cómo abrirla, paso a paso.'));
   document.getElementById('diag').hidden = false;
 })();
 /* =====================================================================
