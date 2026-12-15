@@ -7,7 +7,7 @@
 <meta name="description" content="La puerta de acceso al sistema financiero de Estados Unidos, vivas allá o fuera del país. Entra a Ruta Black con Mercedes Ríos.">
 <meta property="og:title" content="Ruta Black · La puerta de acceso">
 <meta property="og:description" content="Aprende con Mercedes Ríos a entrar al sistema financiero de Estados Unidos, en español y en orden, aunque todavía no tengas empresa, crédito ni ITIN.">
-<meta name="theme-color" content="#060807">
+<meta name="theme-color" content="#080706">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -17,16 +17,16 @@
 
 <style>
   :root{
-    --bg:#060807;
-    --bg-2:#0D140F;
-    --neon:#39FF60;
-    --deep:#1B7A34;
+    --bg:#080706;
+    --bg-2:#15110A;
+    --neon:#F2C94C;
+    --deep:#9A7424;
     --red:#C42828;
-    --ivory:#EFF6F0;
-    --body-text:rgba(239,246,240,.86);
-    --mute:rgba(239,246,240,.62);
-    --line:rgba(57,255,96,.16);
-    --card:rgba(13,20,15,.76);
+    --ivory:#F7F1E4;
+    --body-text:rgba(247,241,228,.86);
+    --mute:rgba(247,241,228,.62);
+    --line:rgba(242,201,76,.16);
+    --card:rgba(21,17,10,.76);
     --font:'DM Sans','Segoe UI',Inter,system-ui,-apple-system,sans-serif;
   }
 
@@ -34,7 +34,7 @@
   *{box-sizing:border-box;margin:0;padding:0}
   html{scroll-behavior:smooth;overflow-x:hidden}
   body{
-    background:radial-gradient(ellipse 110% 65% at 50% -8%,#0D140F 0%,#060807 62%) fixed,#060807;
+    background:radial-gradient(ellipse 110% 65% at 50% -8%,#15110A 0%,#080706 62%) fixed,#080706;
     color:var(--body-text);
     font-family:var(--font);
     font-size:17px;
@@ -49,7 +49,7 @@
   img{max-width:100%;display:block}
   a{color:var(--neon)}
   h1,h2{color:var(--ivory);font-weight:800;text-transform:uppercase;line-height:1.06;letter-spacing:-.015em}
-  h1 em,h2 em{font-style:normal;color:var(--neon)}
+  h1 em,h2 em{font-style:normal;color:var(--neon);background:linear-gradient(180deg,#FFF1B8 0%,#F2C94C 48%,#C0912F 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
   h3{color:var(--ivory);font-weight:700;line-height:1.25}
 
   .w{
@@ -69,7 +69,7 @@
     z-index:0;
     border-radius:50%;
     filter:blur(125px);
-    background:radial-gradient(circle,rgba(27,122,52,.48) 0%,rgba(6,8,7,0) 72%);
+    background:radial-gradient(circle,rgba(154,116,36,.48) 0%,rgba(8,7,6,0) 72%);
   }
 
   .eyebrow{
@@ -118,8 +118,8 @@
     justify-content:center;
     gap:8px;
     color:var(--ivory);
-    border:1px solid rgba(57,255,96,.42);
-    background:rgba(27,122,52,.14);
+    border:1px solid rgba(242,201,76,.42);
+    background:rgba(154,116,36,.14);
     font-weight:700;
     padding:12px 18px;
     border-radius:10px;
@@ -127,14 +127,14 @@
     font-size:14px;
     transition:background .2s ease-in-out,border-color .2s ease-in-out;
   }
-  .ghost:hover{background:rgba(27,122,52,.28);border-color:var(--neon)}
+  .ghost:hover{background:rgba(154,116,36,.28);border-color:var(--neon)}
 
   /* Barra superior de cupos (OCULTA hasta el momento de la oferta) */
   .bar{
     position:sticky;
     top:0;
     z-index:30;
-    background:rgba(6,8,7,.92);
+    background:rgba(8,7,6,.92);
     backdrop-filter:blur(12px);
     -webkit-backdrop-filter:blur(12px);
     border-bottom:1px solid var(--line);
@@ -156,7 +156,7 @@
   .bar .dot{
     width:8px;height:8px;border-radius:50%;
     background:var(--neon);
-    box-shadow:0 0 12px rgba(57,255,96,.85);
+    box-shadow:0 0 12px rgba(242,201,76,.85);
     display:inline-block;
     margin-right:4px;
   }
@@ -184,8 +184,8 @@
     gap:8px;
     padding:6px 14px;
     border-radius:999px;
-    border:1px solid rgba(57,255,96,.22);
-    background:rgba(13,20,15,.65);
+    border:1px solid rgba(242,201,76,.22);
+    background:rgba(21,17,10,.65);
     font-size:11px;
     font-weight:700;
     letter-spacing:.18em;
@@ -225,11 +225,11 @@
     margin:14px auto 0;
     max-width:860px;
     border-radius:14px;
-    border:1px solid rgba(57,255,96,.24);
-    background:#060807;
+    border:1px solid rgba(242,201,76,.24);
+    background:#080706;
     overflow:hidden;
     position:relative;
-    box-shadow:0 24px 70px rgba(0,0,0,.68),0 0 40px rgba(27,122,52,.18);
+    box-shadow:0 24px 70px rgba(0,0,0,.68),0 0 40px rgba(154,116,36,.18);
   }
   .video iframe{display:block}
 
@@ -264,16 +264,16 @@
   .price{
     padding:32px 26px;
     text-align:center;
-    border-color:rgba(57,255,96,.48);
-    box-shadow:0 0 0 1px rgba(57,255,96,.18),0 22px 60px rgba(27,122,52,.28);
+    border-color:rgba(242,201,76,.48);
+    box-shadow:0 0 0 1px rgba(242,201,76,.18),0 22px 60px rgba(154,116,36,.28);
     margin-top:20px;
   }
   .price .tag{
     display:inline-block;
     padding:5px 12px;
     border-radius:999px;
-    background:rgba(57,255,96,.12);
-    border:1px solid rgba(57,255,96,.35);
+    background:rgba(242,201,76,.12);
+    border:1px solid rgba(242,201,76,.35);
     color:var(--neon);
     font-size:12px;
     font-weight:800;
@@ -293,7 +293,7 @@
     max-width:470px;
     margin:0 auto 24px;
     padding-top:16px;
-    border-top:1px solid rgba(239,246,240,.1);
+    border-top:1px solid rgba(247,241,228,.1);
   }
   .price .mini-list li{
     padding:6px 0 6px 24px;
@@ -325,7 +325,7 @@
   .checks li{
     padding:10px 0 10px 28px;
     position:relative;
-    border-top:1px solid rgba(239,246,240,.08);
+    border-top:1px solid rgba(247,241,228,.08);
     color:var(--body-text);
   }
   .checks li:first-child{border-top:0}
@@ -335,8 +335,8 @@
   .gift{
     margin-top:22px;
     padding:20px 22px;
-    border-color:rgba(57,255,96,.42);
-    background:linear-gradient(135deg,rgba(27,122,52,.22) 0%,rgba(13,20,15,.84) 100%);
+    border-color:rgba(242,201,76,.42);
+    background:linear-gradient(135deg,rgba(154,116,36,.22) 0%,rgba(21,17,10,.84) 100%);
   }
   .gift b{color:var(--ivory)}
 
@@ -355,7 +355,7 @@
     content:counter(s);
     grid-row:span 2;
     width:36px;height:36px;border-radius:50%;
-    border:1px solid rgba(57,255,96,.5);
+    border:1px solid rgba(242,201,76,.5);
     color:var(--neon);
     display:grid;place-items:center;
     font-weight:800;font-size:15px;
@@ -371,7 +371,7 @@
     padding:9px 0 9px 24px;
     position:relative;
     font-size:15.5px;
-    border-top:1px solid rgba(239,246,240,.08);
+    border-top:1px solid rgba(247,241,228,.08);
   }
   .split li:first-child{border-top:0}
   .yes li::before{content:"✓";position:absolute;left:0;color:var(--neon);font-weight:800}
@@ -383,7 +383,7 @@
     width:116px;height:116px;border-radius:50%;
     object-fit:cover;
     border:2px solid var(--neon);
-    box-shadow:0 0 26px rgba(57,255,96,.24);
+    box-shadow:0 0 26px rgba(242,201,76,.24);
   }
 
   /* Pruebas */
@@ -424,8 +424,8 @@
   footer{
     padding:26px 0 34px;
     font-size:12.5px;
-    color:rgba(239,246,240,.46);
-    border-top:1px solid rgba(57,255,96,.1);
+    color:rgba(247,241,228,.46);
+    border-top:1px solid rgba(242,201,76,.1);
     text-align:center;
   }
   body.is-revealed footer{padding-bottom:104px;text-align:left}
@@ -435,7 +435,7 @@
   .sticky{
     position:fixed;left:0;right:0;bottom:0;z-index:40;
     padding:10px max(12px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));
-    background:rgba(6,8,7,.95);
+    background:rgba(8,7,6,.95);
     border-top:1px solid var(--line);
     backdrop-filter:blur(10px);
     -webkit-backdrop-filter:blur(10px);
