@@ -208,6 +208,10 @@
     margin:12px auto 0;
   }
   .hero .sub b{color:var(--ivory);font-weight:700}
+  .diag{max-width:600px;margin:16px auto 0;padding:14px 18px;border:1px solid var(--line);border-left:3px solid var(--neon);border-radius:12px;background:var(--card);text-align:left}
+  .diag .k{display:block;color:var(--neon);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px}
+  .diag p{color:var(--ivory);font-size:16px;line-height:1.5}
+  .diag b{color:var(--neon)}
 
   .sound{
     display:inline-flex;
@@ -500,6 +504,7 @@
     <span class="brand-pill">Ruta <em>Black</em> · con Mercedes Ríos</span>
     <h1>La puerta de acceso al sistema financiero de <em>Estados Unidos</em></h1>
     <p class="sub"><b>Vivas allá o fuera del país.</b> Mira este video completo para conocer el camino paso a paso.</p>
+    <div class="diag" id="diag" hidden><span class="k">Tu diagnóstico</span><p id="diag-t"></p></div>
     <span class="sound">🔊 Activa el sonido</span>
     <div class="video" id="video">
       <wistia-player media-id="y1ltazq2f9" aspect="1.7777777777777777"></wistia-player>
@@ -707,6 +712,28 @@
 <div class="toast card" id="toast" role="status" aria-live="polite"></div>
 
 <script>
+/* Saludo personalizado si la persona viene del diagnóstico (ruta-black-diagnostico) */
+(function(){
+  var RUTAS = {
+    limpio:      ['Arranque Limpio', 'formar la empresa en el estado correcto'],
+    base:        ['Camino Empezado', 'montar la estructura que separa tu nombre del de tu empresa'],
+    curva:       ['Camino con Curva', 'dejar de pedir a tu nombre y construir por el lado de la empresa'],
+    dormida:     ['Empresa Dormida', 'despertar la empresa para que el banco la vea'],
+    milla_nueva: ['Última Milla', 'construir los primeros reportes antes de pedir lo grande'],
+    milla:       ['Última Milla', 'activar el crédito en el orden correcto y darle destino']
+  };
+  var q = new URLSearchParams(location.search), d = null;
+  if (q.get('r')) d = { n: q.get('n') || '', r: q.get('r') };
+  else { try { d = JSON.parse(localStorage.getItem('rb_diag') || 'null'); } catch(e){} }
+  if (!d || !RUTAS[d.r]) return;
+  try { localStorage.setItem('rb_diag', JSON.stringify({ n: d.n, r: d.r, t: Date.now() })); } catch(e){}
+  var x = RUTAS[d.r], nom = (d.n || '').split(' ')[0].slice(0, 30);
+  var t = document.getElementById('diag-t'); if (!t) return;
+  t.appendChild(document.createTextNode((nom ? nom + ', tu' : 'Tu') + ' punto de partida es '));
+  var b1 = document.createElement('b'); b1.textContent = x[0]; t.appendChild(b1);
+  t.appendChild(document.createTextNode(' y tu primera llave es ' + x[1] + '. En este video te muestro cómo se abre, paso a paso.'));
+  document.getElementById('diag').hidden = false;
+})();
 /* =====================================================================
    CONFIGURACIÓN · lo único que necesitas editar
    ===================================================================== */
