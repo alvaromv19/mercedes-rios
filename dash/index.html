@@ -1202,7 +1202,7 @@ function renderRB(x){
   const quedan=t=>N?sum(ret.filter(r=>r.segundo>=t),"usuarios")/N*100:0;
   const pts=[]; for(let t=0;t<=dur;t+=5) pts.push({x:t,y:Math.round(quedan(t)*10)/10}); if(pts.length&&pts[pts.length-1].x!==dur) pts.push({x:dur,y:Math.round(quedan(dur)*10)/10});
   const pitchT=pl?.pitch_time;
-  const marcas=(pl?D.vturb_custom_metrics.filter(m=>m.player_id===pl.id&&m.segundo!=null&&m.segundo<=dur):[]).map(m=>({t:+m.segundo,n:m.nombre}));
+  const marcas=(pl?D.vturb_custom_metrics.filter(m=>m.player_id===pl.id&&m.segundo!=null&&m.segundo<=dur):[]).map(m=>({t:+m.segundo,n:String(m.nombre||"").replace(/(\d+)\s*minutos?/i,"$1 min")}));
   if(pitchT!=null&&!marcas.some(m=>Math.abs(m.t-pitchT)<10)) marcas.push({t:pitchT,n:"Pitch"});
   const GOLD="#E8C468", VERDE=cssv("var(--s1)")||"#39FF60";
   const guias={id:"rbGuias",afterDatasetsDraw(c){const {ctx,chartArea:a,scales:{x,y}}=c; ctx.save();
