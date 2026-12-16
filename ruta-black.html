@@ -46,6 +46,29 @@
     if (!localStorage.getItem(LS + '_first')) localStorage.setItem(LS + '_first', JSON.stringify({p: final, ts: Date.now()}));
   } catch(e) {}
 })();
+
+/* Visitas: registra cada carga de la landing en Supabase (web_events, solo inserción).
+   'rbv' = id de visitante; va en la URL para que Vturb lo pase al checkout y se pueda unir landing → checkout. */
+(function(){
+  try {
+    var KEY = 'sb_publishable_PWZlDzdtYTPDC4Td-eXKpA_OLYwtuhO', URL_EV = 'https://qmlablexhzpdfhzbjmmp.supabase.co/rest/v1/web_events';
+    var rnd = function(){ return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); };
+    var u = new URL(location.href), q = u.searchParams;
+    var vid = q.get('rbv') || localStorage.getItem('rb_vid') || rnd();
+    localStorage.setItem('rb_vid', vid);
+    var sid = sessionStorage.getItem('rb_sid') || rnd(); sessionStorage.setItem('rb_sid', sid);
+    if (q.get('rbv') !== vid) { q.set('rbv', vid); history.replaceState(null, '', u.pathname + '?' + q.toString() + u.hash); }
+    var g = function(k){ var v = q.get(k); return v ? v.slice(0, 160) : null; };
+    var ref = ''; try { ref = document.referrer && new URL(document.referrer).hostname !== location.hostname ? document.referrer.slice(0, 300) : ''; } catch(e) {}
+    fetch(URL_EV, { method: 'POST', keepalive: true,
+      headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ evento: 'page_view', pagina: 'ruta-black', vid: vid, sid: sid,
+        utm_source: g('utm_source'), utm_medium: g('utm_medium'), utm_campaign: g('utm_campaign'), utm_content: g('utm_content'), utm_term: g('utm_term'),
+        tiene_fbclid: !!q.get('fbclid'), referrer: ref || null,
+        tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || '').slice(0, 64), idioma: (navigator.language || '').slice(0, 20),
+        movil: /Mobi|Android|iPhone/i.test(navigator.userAgent) }) }).catch(function(){});
+  } catch(e) {}
+})();
 </script>
 
 <!-- Player de Vturb (ConverteAI) -->

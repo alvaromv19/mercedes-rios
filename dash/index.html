@@ -373,13 +373,13 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
     <div id="rb-warn"></div>
     <div class="grid k6" id="kpi-rbx"></div>
     <div class="sec" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>VSL Ruta Black · Vturb</span><span style="display:flex;gap:8px;align-items:center"><select id="rb-player" class="btn" onchange="renderRB(ctx())" style="padding:4px 10px"></select><span class="muted" id="rb-sync" style="font-size:.72rem;text-transform:none;letter-spacing:0"></span></span></div>
-    <div class="grid k6" id="kpi-vsl"></div>
+    <div class="grid k4" id="kpi-vsl"></div>
     <div class="grid c2" style="margin-top:14px">
-      <div class="card"><h3>Embudo VSL → compra</h3><div class="sub">Vistas, plays, pitch y clics vienen de Vturb (sesiones únicas). Compras = altas reales de Ruta Black en la base.</div><div id="fv-rb"></div></div>
+      <div class="card"><h3>Embudo VSL → compra</h3><div class="sub">Visitas a la página y al checkout: registro propio (Supabase). Vistas, plays, pitch y clics: Vturb. Compras: altas reales de Ruta Black.</div><div id="fv-rb"></div></div>
       <div class="card"><h3>Retención del VSL</h3><div class="sub" id="rb-ret-sub">% de quienes dieron play que siguen viendo en cada segundo · últimos 30 días</div><div class="chart"><canvas id="ch-rb-ret"></canvas></div></div>
     </div>
     <div class="grid c2" style="margin-top:14px">
-      <div class="card"><h3>VSL por día</h3><div class="sub">Plays, llegaron al pitch, clics al botón y compras</div><div class="chart"><canvas id="ch-rb-day"></canvas></div></div>
+      <div class="card"><h3>VSL por día</h3><div class="sub">Visitas a la página, plays, pitch, clics al botón, visitas al checkout y compras</div><div class="chart"><canvas id="ch-rb-day"></canvas></div></div>
       <div class="card"><h3>Por origen del tráfico</h3><div class="sub" style="display:flex;gap:8px;align-items:center">Desglose de Vturb por <select id="rb-utm-k" class="btn" onchange="renderRB(ctx())" style="padding:2px 8px;font-size:.75rem"><option value="utm_campaign">utm_campaign</option><option value="utm_content">utm_content (anuncio)</option><option value="utm_source">utm_source</option></select></div><div class="tw" style="max-height:330px"><table id="t-rb-utm"></table></div></div>
     </div>
     <div class="grid c2" style="margin-top:14px">
@@ -480,7 +480,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 const CFG = window.DASH_CONFIG;
 const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 const sb = LIVE ? supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null;
-const TABLES = ["funnels","products","closers","contacts","events","appointments","sales","installments","payments","ad_spend","payout_rules","tools","contracts","course_access","call_reviews","closer_forms","onboarding_1a1","vturb_players","vturb_daily","vturb_daily_utm","vturb_retention","vturb_custom_metrics","meta_capi_events","vturb_daily_country","rb_purchase_attr"];
+const TABLES = ["funnels","products","closers","contacts","events","appointments","sales","installments","payments","ad_spend","payout_rules","tools","contracts","course_access","call_reviews","closer_forms","onboarding_1a1","vturb_players","vturb_daily","vturb_daily_utm","vturb_retention","vturb_custom_metrics","meta_capi_events","vturb_daily_country","rb_purchase_attr","web_events_daily"];
 let D = {}, ROLE = "admin", charts = {};
 
 async function fetchAll(t){
@@ -513,7 +513,7 @@ function index(){
   paysBySale=group(D.payments.filter(p=>p.sale_id),p=>p.sale_id);
   instBySale=group(D.installments,i=>i.sale_id);
   apptsByC=group(D.appointments,a=>a.contact_id); evByC=group(D.events,e=>e.contact_id); salesByC=group(D.sales,s=>s.contact_id);
-  ["contracts","course_access","call_reviews","closer_forms","onboarding_1a1","vturb_players","vturb_daily","vturb_daily_utm","vturb_retention","vturb_custom_metrics","meta_capi_events","vturb_daily_country","rb_purchase_attr"].forEach(t=>D[t]=D[t]||[]);
+  ["contracts","course_access","call_reviews","closer_forms","onboarding_1a1","vturb_players","vturb_daily","vturb_daily_utm","vturb_retention","vturb_custom_metrics","meta_capi_events","vturb_daily_country","rb_purchase_attr","web_events_daily"].forEach(t=>D[t]=D[t]||[]);
   cfByAp=group(D.closer_forms.filter(f=>f.appointment_id),f=>f.appointment_id); cfByC=group(D.closer_forms.filter(f=>f.contact_id),f=>f.contact_id);
   D.call_reviews.forEach(r=>{ if(typeof r.analisis_json==="string"){ try{ r.analisis_json=JSON.parse(r.analisis_json);}catch(e){ r.analisis_json=null; } } });
   const byGid=Object.fromEntries(D.contacts.filter(c=>c.ghl_contact_id).map(c=>[c.ghl_contact_id,c.id]));
@@ -1171,15 +1171,23 @@ function renderRB(x){
   const vistas=sum(dd,"vistas_unicas"), plays=sum(dd,"plays_unicos"), pitch=sum(dd,"sobre_pitch"), clics=sum(dd,"clics_unicos");
   const fin=sum(dd,"finalizados"), convVt=sum(dd,"conversiones");
   const compras=altas.length;
+  // visitas propias (landing y checkout de GHL); se excluyen las pruebas
+  const WE=D.web_events_daily.filter(w=>x.inR(w.fecha)&&w.utm_source!=="prueba"&&w.pagina!=="test-claude");
+  const pv=WE.filter(w=>w.evento==="page_view"&&w.pagina==="ruta-black"), ck=WE.filter(w=>w.evento==="checkout_view");
+  const visitas=sum(pv,"visitas"), visitantes=sum(pv,"visitantes"), ckVis=sum(ck,"visitas"), ckUni=sum(ck,"visitantes");
+  const engW=dd.filter(d=>d.engagement_rate!=null&&(+d.plays_unicos||0)>0);
+  const eng=engW.length?sum(engW,d=>(+d.engagement_rate)*(+d.plays_unicos))/sum(engW,"plays_unicos"):null;
   $("kpi-vsl").innerHTML=[
-    kpi("Vistas únicas",fmt(vistas),`${fmt(sum(dd,"vistas"))} vistas totales`),
+    kpi("Visitas a la página",fmt(visitas),`${fmt(visitantes)} visitantes únicos`),
+    kpi("Vistas únicas del VSL",fmt(vistas),`${pct(vistas,visitantes)} de los visitantes · ${fmt(sum(dd,"vistas"))} totales`),
     kpi("Play rate",pct(plays,vistas),`${fmt(plays)} plays únicos`),
+    kpi("Engagement",eng==null?"—":eng.toFixed(1)+"%",`% promedio del video que ven quienes dan play`),
     kpi("Llegan al pitch",pct(pitch,plays),`${fmt(pitch)} pasaron el ${pl?.pitch_time?Math.floor(pl.pitch_time/60)+":"+pad(pl.pitch_time%60):"pitch"}`),
     kpi("Clic en el botón",pct(clics,pitch),`${fmt(clics)} clics únicos · ${pct(clics,plays)} de los plays`),
-    kpi("Compras",fmt(compras),`${pct(compras,vistas)} de las vistas · ${pct(compras,clics)} de los clics`),
-    kpi("Conversiones en Vturb",fmt(convVt),convVt?`${fmt(fin)} vieron el video completo`:"esperando webhook de GHL → Vturb"),
+    kpi("Visitas al checkout",fmt(ckUni),`${fmt(ckVis)} cargas · ${pct(ckUni,clics)} de los clics`),
+    kpi("Compras",fmt(compras),`${pct(compras,ckUni)} del checkout · ${pct(compras,visitantes)} de los visitantes`),
   ].join("");
-  $("fv-rb").innerHTML=funnelViz([["Vistas únicas",vistas],["Dieron play",plays],["Llegaron al pitch",pitch],["Clic al botón",clics],["Compraron",compras]],{minBase:5,ctxName:"VSL Ruta Black"}).html;
+  $("fv-rb").innerHTML=funnelViz([["Visitas a la página",visitantes],["Vieron el VSL",vistas],["Dieron play",plays],["Llegaron al pitch",pitch],["Clic al botón",clics],["Visitaron el checkout",ckUni],["Compraron",compras]],{minBase:5,ctxName:"VSL Ruta Black"}).html;
 
   // retención
   const ret=pl?D.vturb_retention.filter(r=>r.player_id===pl.id).sort((a,b)=>a.segundo-b.segundo):[];
@@ -1198,8 +1206,11 @@ function renderRB(x){
   const ddBy=Object.fromEntries(dd.map(d=>[d.fecha,d]));
   charts["ch-rb-day"]?.destroy();
   const ln=(label,key,color)=>({type:"line",label,data:days.map(k=>+(ddBy[k]?.[key])||0),borderColor:cssv(color),backgroundColor:cssv(color),pointRadius:2,tension:.25,borderWidth:2,yAxisID:"y"});
+  const pvBy=group(pv,w=>w.fecha), ckBy=group(ck,w=>w.fecha);
+  const lnW=(label,by,color,dash)=>({type:"line",label,data:days.map(k=>sum(by[k]||[],"visitantes")),borderColor:cssv(color),backgroundColor:cssv(color),borderDash:dash||[],pointRadius:2,tension:.25,borderWidth:2,yAxisID:"y"});
   charts["ch-rb-day"]=new Chart($("ch-rb-day"),{data:{labels:days.map(fdate),datasets:[
-      ln("Plays únicos","plays_unicos","var(--s3)"),ln("Llegaron al pitch","sobre_pitch","var(--s2)"),ln("Clics al botón","clics_unicos","var(--s1)"),
+      lnW("Visitas a la página",pvBy,"var(--text)",[4,4]),
+      ln("Plays únicos","plays_unicos","var(--s3)"),ln("Llegaron al pitch","sobre_pitch","var(--s2)"),ln("Clics al botón","clics_unicos","var(--s1)"),lnW("Visitas al checkout",ckBy,"#b18cff"),
       {type:"bar",label:"Compras",data:days.map(k=>(altasByDay[k]||[]).length),backgroundColor:"rgba(196,40,40,.75)",borderRadius:5,maxBarThickness:22,yAxisID:"y2"}]},
     options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},
       plugins:{legend:{labels:{color:"rgba(239,246,240,.7)",boxWidth:10}}},
@@ -1213,8 +1224,9 @@ function renderRB(x){
   const gu=Object.entries(group(uu,u=>u.valor)).map(([v,a])=>({v,vi:sum(a,"vistas"),pl:sum(a,"plays"),pi:sum(a,"sobre_pitch"),cl:sum(a,"clics"),cv:sum(a,"conversiones"),usd:sum(a,"ingresos_usd")})).sort((a,b)=>b.vi-a.vi);
   const ATTR0=Object.fromEntries(D.rb_purchase_attr.map(a=>[a.payment_id,a])); const fp0={}; rbPays.slice().sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))).forEach(p=>{fp0[p.sale_id]??=p;});
   const compK={}; Object.values(fp0).filter(p=>x.inR(p.fecha)).forEach(p=>{const a=ATTR0[p.id]; if(!a||a.medio_ghl!=="order_form") return; const v=a[k]; if(v) compK[v]=(compK[v]||0)+1;});
-  $("t-rb-utm").innerHTML=`<tr><th>${esc(k)}</th><th class="num">Vistas</th><th class="num">Plays</th><th class="num">Pitch</th><th class="num">% pitch</th><th class="num">Clics</th><th class="num">Conv. Vturb</th><th class="num">Compras</th></tr>`+
-    (gu.map(r=>`<tr><td>${esc(r.v==="null"||!r.v?"(sin valor)":r.v)}</td><td class="num">${fmt(r.vi)}</td><td class="num">${fmt(r.pl)}</td><td class="num">${fmt(r.pi)}</td><td class="num">${pct(r.pi,r.pl)}</td><td class="num">${fmt(r.cl)}</td><td class="num">${fmt(r.cv)}</td><td class="num">${fmt(compK[r.v]||0)}</td></tr>`).join("")||`<tr><td colspan="8" class="muted">Sin datos de origen en el periodo.</td></tr>`);
+  const pvK=group(pv,w=>w[k]||""), ckK=group(ck,w=>w[k]||"");
+  $("t-rb-utm").innerHTML=`<tr><th>${esc(k)}</th><th class="num">Visitas</th><th class="num">Vistas</th><th class="num">Plays</th><th class="num">Pitch</th><th class="num">% pitch</th><th class="num">Clics</th><th class="num">Checkout</th><th class="num">Compras</th></tr>`+
+    (gu.map(r=>`<tr><td>${esc(r.v==="null"||!r.v?"(sin valor)":r.v)}</td><td class="num">${fmt(sum(pvK[r.v]||[],"visitantes"))}</td><td class="num">${fmt(r.vi)}</td><td class="num">${fmt(r.pl)}</td><td class="num">${fmt(r.pi)}</td><td class="num">${pct(r.pi,r.pl)}</td><td class="num">${fmt(r.cl)}</td><td class="num">${fmt(sum(ckK[r.v]||[],"visitantes"))}</td><td class="num">${fmt(compK[r.v]||0)}</td></tr>`).join("")||`<tr><td colspan="9" class="muted">Sin datos de origen en el periodo.</td></tr>`);
   const cm=pl?D.vturb_custom_metrics.filter(m=>m.player_id===pl.id).sort((a,b)=>a.segundo-b.segundo):[];
   $("t-rb-cm").innerHTML=`<tr><th>Métrica</th><th class="num">Segundo</th><th class="num">Llegaron</th><th class="num">De</th><th class="num">%</th></tr>`+
     (cm.map(m=>`<tr><td>${esc(m.nombre)}</td><td class="num">${Math.floor(m.segundo/60)}:${pad(m.segundo%60)}</td><td class="num">${fmt(m.usuarios_sobre)}</td><td class="num">${fmt(m.usuarios)}</td><td class="num">${m.engagement_rate!=null?(+m.engagement_rate).toFixed(1)+"%":pct(m.usuarios_sobre,m.usuarios)}</td></tr>`).join("")||`<tr><td colspan="5" class="muted">Sin métricas personalizadas sincronizadas.</td></tr>`);
