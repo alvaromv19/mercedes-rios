@@ -375,7 +375,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
     <div class="sec" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>VSL Ruta Black · Vturb</span><span style="display:flex;gap:8px;align-items:center"><select id="rb-player" class="btn" onchange="renderRB(ctx())" style="padding:4px 10px"></select><span class="muted" id="rb-sync" style="font-size:.72rem;text-transform:none;letter-spacing:0"></span></span></div>
     <div class="grid k4" id="kpi-vsl"></div>
     <div class="grid c2" style="margin-top:14px">
-      <div class="card"><h3>Embudo VSL → compra</h3><div class="sub">Visitas a la página y al checkout: registro propio (Supabase). Vistas, plays, pitch y clics: Vturb. Compras: altas reales de Ruta Black.</div><div id="fv-rb"></div></div>
+      <div class="card"><h3>Embudo VSL → compra</h3><div class="sub">Visitas a la página y al checkout: registro propio (Supabase). Vistas, plays, pitch y clics: Vturb. Compras: altas que pagaron desde el botón del VSL (traen vtid).</div><div id="fv-rb"></div></div>
       <div class="card"><h3>Retención del VSL</h3><div class="sub" id="rb-ret-sub">% de quienes dieron play que siguen viendo en cada segundo · últimos 30 días</div><div class="chart"><canvas id="ch-rb-ret"></canvas></div></div>
     </div>
     <div class="grid c2" style="margin-top:14px">
@@ -1170,7 +1170,10 @@ function renderRB(x){
   const dd=pl?D.vturb_daily.filter(d=>d.player_id===pl.id&&x.inR(d.fecha)):[];
   const vistas=sum(dd,"vistas_unicas"), plays=sum(dd,"plays_unicos"), pitch=sum(dd,"sobre_pitch"), clics=sum(dd,"clics_unicos");
   const fin=sum(dd,"finalizados"), convVt=sum(dd,"conversiones");
-  const compras=altas.length;
+  // compras del VSL = primer pago de cada miembro que llegó al checkout desde el botón de Vturb (trae vtid)
+  const ATTRv=Object.fromEntries(D.rb_purchase_attr.map(a=>[a.payment_id,a])); const fpv={};
+  rbPays.slice().sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))).forEach(p=>{fpv[p.sale_id]??=p;});
+  const compras=Object.values(fpv).filter(p=>x.inR(p.fecha)&&ATTRv[p.id]?.vtid).length;
   // visitas propias (landing y checkout de GHL); se excluyen las pruebas
   const WE=D.web_events_daily.filter(w=>x.inR(w.fecha)&&w.utm_source!=="prueba"&&w.pagina!=="test-claude");
   const pv=WE.filter(w=>w.evento==="page_view"&&w.pagina==="ruta-black"), ck=WE.filter(w=>w.evento==="checkout_view");
@@ -1185,10 +1188,10 @@ function renderRB(x){
     kpi("Llegan al pitch",pct(pitch,plays),`${fmt(pitch)} pasaron el ${pl?.pitch_time?Math.floor(pl.pitch_time/60)+":"+pad(pl.pitch_time%60):"pitch"}`),
     kpi("Clic en el botón",pct(clics,pitch),`${fmt(clics)} clics únicos · ${pct(clics,plays)} de los plays`),
     kpi("Visitas al checkout",fmt(ckUni),ckVis?`${fmt(ckVis)} cargas · ${pct(ckUni,clics)} de los clics`:"se miden desde el 16-dic"),
-    kpi("Compras",fmt(compras),`${pct(compras,ckUni)} del checkout · ${pct(compras,visitantes)} de los visitantes`),
+    kpi("Compras desde el VSL",fmt(compras),`${pct(compras,vistas)} de las vistas · ${altas.length} altas totales en el periodo`),
   ].join("");
   // Las etapas de registro propio (página y checkout) existen desde el 16-dic: solo entran al embudo si tienen datos en el periodo
-  const etapas=[visitantes?["Visitas a la página (desde 16-dic)",visitantes]:null,["Vieron el VSL",vistas],["Dieron play",plays],["Llegaron al pitch",pitch],["Clic al botón",clics],ckUni?["Visitaron el checkout (desde 16-dic)",ckUni]:null,["Compraron",compras]].filter(Boolean);
+  const etapas=[visitantes?["Visitas a la página (desde 16-dic)",visitantes]:null,["Vieron el VSL",vistas],["Dieron play",plays],["Llegaron al pitch",pitch],["Clic al botón",clics],ckUni?["Visitaron el checkout (desde 16-dic)",ckUni]:null,["Compraron (desde el VSL)",compras]].filter(Boolean);
   $("fv-rb").innerHTML=funnelViz(etapas,{minBase:5,ctxName:"VSL Ruta Black"}).html;
 
   // retención
@@ -1203,7 +1206,7 @@ function renderRB(x){
   $("rb-ret-sub").textContent=`% de quienes dieron play que siguen viendo en cada segundo · últimos 30 días`+(atPitch?` · en el pitch sigue el ${Math.round(atPitch.usuarios/base*100)}%`:"");
 
   // por día
-  const days=uniq(dd.map(d=>d.fecha)).sort(); const altasByDay=group(altas,s=>day(s.fecha_venta));
+  const days=uniq(dd.map(d=>d.fecha)).sort(); const altasByDay=group(Object.values(fpv).filter(p=>x.inR(p.fecha)&&ATTRv[p.id]?.vtid),p=>day(p.fecha));
   if(x.from&&x.to){ days.length=0; for(let d=new Date(x.from+"T12:00:00"); d<=new Date(x.to+"T12:00:00"); d.setDate(d.getDate()+1)) days.push(ymd(d)); }
   const ddBy=Object.fromEntries(dd.map(d=>[d.fecha,d]));
   charts["ch-rb-day"]?.destroy();
@@ -1213,7 +1216,7 @@ function renderRB(x){
   charts["ch-rb-day"]=new Chart($("ch-rb-day"),{data:{labels:days.map(fdate),datasets:[
       lnW("Visitas a la página",pvBy,"var(--text)",[4,4]),
       ln("Plays únicos","plays_unicos","var(--s3)"),ln("Llegaron al pitch","sobre_pitch","var(--s2)"),ln("Clics al botón","clics_unicos","var(--s1)"),lnW("Visitas al checkout",ckBy,"#b18cff"),
-      {type:"bar",label:"Compras",data:days.map(k=>(altasByDay[k]||[]).length),backgroundColor:"rgba(196,40,40,.75)",borderRadius:5,maxBarThickness:22,yAxisID:"y2"}]},
+      {type:"bar",label:"Compras (VSL)",data:days.map(k=>(altasByDay[k]||[]).length),backgroundColor:"rgba(196,40,40,.75)",borderRadius:5,maxBarThickness:22,yAxisID:"y2"}]},
     options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},
       plugins:{legend:{labels:{color:"rgba(239,246,240,.7)",boxWidth:10}}},
       scales:{x:{grid:{display:false},ticks:{color:"rgba(239,246,240,.5)",maxRotation:0,autoSkipPadding:14}},
