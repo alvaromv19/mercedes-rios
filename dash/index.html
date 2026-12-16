@@ -250,6 +250,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
       <span id="custom" class="hidden"><input type="date" id="f-from" class="sel" onchange="render()"> <input type="date" id="f-to" class="sel" onchange="render()"></span>
       <button class="btn adm" onclick="openSale()">+ Venta</button>
       <button class="btn adm" onclick="openPay()">+ Pago</button>
+      <button class="btn adm" onclick="openRefund()">↩ Reembolso</button>
       <button class="btn adm" onclick="openSpend()">+ Inversión</button>
       <button class="btn adm" onclick="openTool()">+ Herramienta</button>
       <button class="btn live-only adm" id="btn-sync" onclick="syncGHL()" title="Trae ya las transacciones de Stripe y los accesos a cursos desde GHL (también corre solo cada 15 min)">⟳ Sincronizar Stripe</button>
@@ -564,9 +565,9 @@ const SRC_ALIAS={ig:"instagram",insta:"instagram",manychat:"instagram",facebook:
 const srcOf=c=>{const v=(c?.first_source||"").toLowerCase().trim(); return v?(SRC_ALIAS[v]||v):"instagram";};
 const isHT=s=>PR[s.product_id]?.tipo!=="membresia";
 // Método de cobro normalizado. Todo cobro con tarjeta/link de pago es Stripe.
-const METODO={stripe:"Stripe",zelle:"Zelle",transferencia:"Transferencia",paypal:"PayPal",efectivo:"Efectivo",otro:"Otro",sin_dato:"Sin dato",tarjeta_sin_stripe:"Tarjeta sin cargo en Stripe"};
+const METODO={stripe:"Stripe",zelle:"Zelle",transferencia:"Transferencia",paypal:"PayPal",efectivo:"Efectivo",otro:"Otro",sin_dato:"Sin dato",tarjeta_sin_stripe:"Tarjeta sin cargo en Stripe",reembolso:"Reembolso parcial"};
 // Solo es "Stripe" lo que existe en Stripe (origen stripe, sincronizado). Tarjeta declarada en el form sin cargo en Stripe = sin confirmar.
-const metOf=p=>{const v=String(p?.metodo||"").toLowerCase(); if(/paypal/.test(v)) return "paypal"; if(p?.origen==="stripe"||v==="stripe") return "stripe"; if(/stripe|tarjeta|card|link/.test(v)) return p?.origen==="backfill"?"stripe":"tarjeta_sin_stripe";
+const metOf=p=>{const v=String(p?.metodo||"").toLowerCase(); if(v==="reembolso") return "reembolso"; if(/paypal/.test(v)) return "paypal"; if(p?.origen==="stripe"||v==="stripe") return "stripe"; if(/stripe|tarjeta|card|link/.test(v)) return p?.origen==="backfill"?"stripe":"tarjeta_sin_stripe";
   if(/zelle/.test(v)) return "zelle"; if(/transfer|dep[oó]sito|banc/.test(v)) return "transferencia"; if(/paypal/.test(v)) return "paypal"; if(/efectivo|cash/.test(v)) return "efectivo"; return v?"otro":"sin_dato";};
 const ORIGEN={stripe:"Stripe (automático)",ghl:"Form de la closer",manual:"Registro manual",backfill:"Histórico"};
 const metPill=p=>{const k=metOf(p); return `<span class="pill"><i style="background:${k==="stripe"?"#8b7cff":k==="tarjeta_sin_stripe"?"var(--crit)":k==="zelle"?"var(--s2)":"var(--s3)"}"></i>${METODO[k]}</span>`;};
@@ -856,7 +857,7 @@ function renderCash(x,m){
   $("by-met").innerHTML=Object.keys(gm).length?`<table><tr><th>Método</th><th class="num">Pagos</th><th class="num">Bruto</th><th class="num">Comisión</th><th class="num">Neto</th><th>Participación</th></tr>`+
     Object.entries(gm).sort((a,b)=>b[1].b-a[1].b).map(([k,v])=>`<tr class="click" onclick="$('f-met').value='${k}';render()"><td>${metPill({metodo:k})}</td><td class="num">${v.n}</td><td class="num">${usd(v.b,2)}</td><td class="num">${usd(v.f,2)}${v.est?' <span class="muted" title="Estimada: 2.9% + 0.30 tarjeta US · 4.4% + 0.30 internacional">est.</span>':""}</td><td class="num">${usd(v.b-v.f,2)}</td><td><div class="bar"><div style="width:${totM?v.b/totM*100:0}%"></div></div></td></tr>`).join("")+`</table><div class="note">Clic en un método para filtrar todo el dashboard por él.</div>`:`<div class="fv-empty">Sin pagos en el periodo.</div>`;
   $("t-pays").innerHTML=`<tr><th>Fecha</th><th>Cliente</th><th>Método</th><th class="num">Monto</th><th class="num">Comisión</th><th>Registrado por</th></tr>`+
-    (pm.filter(x.pOk).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).map(p=>`<tr class="click" onclick="journey('${p.contact_id}')"><td>${fdate(p.fecha)}</td><td>${esc(C[p.contact_id]?.nombre||"—")}</td><td>${metPill(p)}</td><td class="num">${usd(p.monto_bruto,2)}</td><td class="num">${usd(p.fee,2)}</td><td class="muted">${ORIGEN[p.origen]||esc(p.origen)}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">Sin pagos.</td></tr>`);
+    (pm.concat(D.payments.filter(p=>p.estado==="reembolsado"&&x.inR(p.fecha)&&(fu==="all"||salesById[p.sale_id]?.funnel_id===fu)&&x.cOk(p.contact_id))).filter(x.pOk).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).map(p=>`<tr class="click" onclick="journey('${p.contact_id}')"><td>${fdate(p.fecha)}</td><td>${esc(C[p.contact_id]?.nombre||"—")}</td><td>${metPill(p)}${p.estado==="reembolsado"?` <span class="pill" style="color:var(--crit)"><i style="background:var(--crit)"></i>Reembolsado</span>`:""}</td><td class="num"${p.estado==="reembolsado"?` style="text-decoration:line-through;opacity:.55" title="Reembolsado: no suma al cash"`:+p.monto_bruto<0?` style="color:var(--crit)"`:""}>${usd(p.monto_bruto,2)}</td><td class="num">${usd(p.fee,2)}</td><td class="muted">${ORIGEN[p.origen]||esc(p.origen)}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">Sin pagos.</td></tr>`);
   // por mes
   const bm={}; D.payments.filter(p=>p.estado==="pagado"&&x.pOk(p)&&(fu==="all"||salesById[p.sale_id]?.funnel_id===fu)&&x.cOk(p.contact_id)).forEach(p=>{const k=day(p.fecha).slice(0,7); bm[k]=(bm[k]||0)+ +p.monto_bruto;});
   const mk=Object.keys(bm).sort();
@@ -1345,6 +1346,32 @@ async function savePay(){
   if(LIVE){ const {error}=await sb.from("payments").insert(row); if(error) return alert(error.message);
     await sb.from("events").insert({contact_id:s.contact_id,funnel_id:s.funnel_id,tipo:"pago",occurred_at:row.fecha,origen:"manual",data:{monto,metodo:row.metodo}}); await load(); }
   else { D.payments.push({...row,id:crypto.randomUUID()}); index(); }
+  closeModal(); render();
+}
+// Reembolso manual: total → el pago pasa a "reembolsado" (deja de sumar); parcial → se registra un pago negativo.
+function openRefund(){
+  const ps=D.payments.filter(p=>p.estado==="pagado"&&+p.monto_bruto>0&&p.sale_id).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+  $("modal-body").innerHTML=`<h2>Registrar reembolso</h2><p class="muted" style="font-size:.82rem;margin-bottom:14px">Elige el pago que se devolvió. Si se devuelve completo, el pago deja de contar en el cash (queda tachado en "Pagos del periodo"). Si es parcial, se resta el monto devuelto en la fecha del reembolso. Marca "Cancelar la venta" si el cliente sale del programa: deja de contar en ventas, facturación y por cobrar.</p>
+   <div class="form"><label style="grid-column:1/-1">Pago reembolsado<select id="r-pay" class="sel" onchange="$('r-monto').value=+(D.payments.find(p=>p.id===this.value)||{}).monto_bruto||''">${ps.map(p=>`<option value="${p.id}">${esc(C[p.contact_id]?.nombre||"—")} — ${fdate(p.fecha)} · ${METODO[metOf(p)]||esc(p.metodo||"")} · ${usd(p.monto_bruto,2)}</option>`).join("")}</select></label>
+   <label>Monto devuelto (USD)<input id="r-monto" class="sel" type="number" step="0.01" value="${ps[0]?+ps[0].monto_bruto:""}"></label><label>Fecha del reembolso<input id="r-fecha" class="sel" type="date" value="${today()}"></label>
+   <label style="grid-column:1/-1">Motivo<input id="r-motivo" class="sel" placeholder="Opcional"></label>
+   <label style="grid-column:1/-1;display:flex;gap:8px;align-items:center"><input id="r-cancel" type="checkbox" checked> Cancelar la venta (el cliente sale del programa)</label></div>
+   <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" onclick="saveRefund()">Registrar reembolso</button></div>`;
+  $("modal").classList.add("on");
+}
+async function saveRefund(){
+  const p=D.payments.find(z=>z.id===$("r-pay").value), monto=+$("r-monto").value, fecha=$("r-fecha").value, mot=$("r-motivo").value.trim(), cancel=$("r-cancel").checked;
+  if(!p) return alert("Elige el pago"); if(!(monto>0)||monto>+p.monto_bruto+0.009) return alert("El monto debe ser mayor a 0 y no mayor al pago");
+  const s=salesById[p.sale_id], total=monto>=+p.monto_bruto-0.009, nota=`Reembolso ${total?"total":"parcial"} ${fecha}${mot?": "+mot:""}`;
+  if(!confirm(`${C[p.contact_id]?.nombre||"Cliente"}: reembolso ${total?"TOTAL":"parcial"} de ${usd(monto,2)}${cancel?" y venta cancelada":""}. ¿Confirmas?`)) return;
+  if(LIVE){
+    const q= total ? sb.from("payments").update({estado:"reembolsado",notas:(p.notas?p.notas+" · ":"")+nota}).eq("id",p.id)
+                   : sb.from("payments").insert({sale_id:p.sale_id,contact_id:p.contact_id,fecha:fecha+"T12:00:00-05:00",monto_bruto:-monto,fee:0,metodo:"reembolso",origen:"manual",estado:"pagado",notas:nota});
+    const {error}=await q; if(error) return alert(error.message);
+    if(cancel&&s){ const r=await sb.from("sales").update({estado:"reembolsada"}).eq("id",s.id); if(r.error) return alert(r.error.message); }
+    await sb.from("events").insert({contact_id:p.contact_id,funnel_id:s?.funnel_id||null,tipo:"reembolso",occurred_at:fecha+"T12:00:00-05:00",origen:"manual",data:{monto,total,motivo:mot||null,venta_cancelada:cancel}});
+    await load();
+  } else { if(total) p.estado="reembolsado"; else D.payments.push({...p,id:crypto.randomUUID(),monto_bruto:-monto,fee:0,metodo:"reembolso",fecha}); if(cancel&&s) s.estado="reembolsada"; index(); }
   closeModal(); render();
 }
 // Venta registrada fuera del form de la closer (p. ej. pagada por Zelle o transferencia)
