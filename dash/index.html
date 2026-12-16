@@ -1178,16 +1178,18 @@ function renderRB(x){
   const engW=dd.filter(d=>d.engagement_rate!=null&&(+d.plays_unicos||0)>0);
   const eng=engW.length?sum(engW,d=>(+d.engagement_rate)*(+d.plays_unicos))/sum(engW,"plays_unicos"):null;
   $("kpi-vsl").innerHTML=[
-    kpi("Visitas a la página",fmt(visitas),`${fmt(visitantes)} visitantes únicos`),
+    kpi("Visitas a la página",fmt(visitas),visitas?`${fmt(visitantes)} visitantes únicos`:"se miden desde el 16-dic"),
     kpi("Vistas únicas del VSL",fmt(vistas),`${pct(vistas,visitantes)} de los visitantes · ${fmt(sum(dd,"vistas"))} totales`),
     kpi("Play rate",pct(plays,vistas),`${fmt(plays)} plays únicos`),
     kpi("Engagement",eng==null?"—":eng.toFixed(1)+"%",`% promedio del video que ven quienes dan play`),
     kpi("Llegan al pitch",pct(pitch,plays),`${fmt(pitch)} pasaron el ${pl?.pitch_time?Math.floor(pl.pitch_time/60)+":"+pad(pl.pitch_time%60):"pitch"}`),
     kpi("Clic en el botón",pct(clics,pitch),`${fmt(clics)} clics únicos · ${pct(clics,plays)} de los plays`),
-    kpi("Visitas al checkout",fmt(ckUni),`${fmt(ckVis)} cargas · ${pct(ckUni,clics)} de los clics`),
+    kpi("Visitas al checkout",fmt(ckUni),ckVis?`${fmt(ckVis)} cargas · ${pct(ckUni,clics)} de los clics`:"se miden desde el 16-dic"),
     kpi("Compras",fmt(compras),`${pct(compras,ckUni)} del checkout · ${pct(compras,visitantes)} de los visitantes`),
   ].join("");
-  $("fv-rb").innerHTML=funnelViz([["Visitas a la página",visitantes],["Vieron el VSL",vistas],["Dieron play",plays],["Llegaron al pitch",pitch],["Clic al botón",clics],["Visitaron el checkout",ckUni],["Compraron",compras]],{minBase:5,ctxName:"VSL Ruta Black"}).html;
+  // Las etapas de registro propio (página y checkout) existen desde el 16-dic: solo entran al embudo si tienen datos en el periodo
+  const etapas=[visitantes?["Visitas a la página (desde 16-dic)",visitantes]:null,["Vieron el VSL",vistas],["Dieron play",plays],["Llegaron al pitch",pitch],["Clic al botón",clics],ckUni?["Visitaron el checkout (desde 16-dic)",ckUni]:null,["Compraron",compras]].filter(Boolean);
+  $("fv-rb").innerHTML=funnelViz(etapas,{minBase:5,ctxName:"VSL Ruta Black"}).html;
 
   // retención
   const ret=pl?D.vturb_retention.filter(r=>r.player_id===pl.id).sort((a,b)=>a.segundo-b.segundo):[];
