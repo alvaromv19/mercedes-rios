@@ -263,6 +263,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
     <button class="tab" data-v="cash">Cash Collect</button>
     <button class="tab" data-v="closers">Closers</button>
     <button class="tab" data-v="productos">Productos</button>
+    <button class="tab" data-v="rb">Ruta Black</button>
     <button class="tab" data-v="acceso">Clientes, contratos y accesos</button>
     <button class="tab" data-v="onboarding">Onboarding 1 a 1</button>
     <button class="tab" data-v="clientes">Leads & Journey</button>
@@ -366,6 +367,27 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
     <div class="card" style="margin-top:14px"><h3>Detalle de ventas</h3><div class="sub">Producto, cliente, fecha, modalidad y estado de cobro</div><div class="tw"><table id="t-saleslist"></table></div></div>
   </section>
 
+  <!-- RUTA BLACK (membresía + VSL Vturb + pixel) -->
+  <section id="v-rb" class="view">
+    <div id="rb-warn"></div>
+    <div class="grid k6" id="kpi-rbx"></div>
+    <div class="sec" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>VSL Ruta Black · Vturb</span><span style="display:flex;gap:8px;align-items:center"><select id="rb-player" class="btn" onchange="renderRB(ctx())" style="padding:4px 10px"></select><span class="muted" id="rb-sync" style="font-size:.72rem;text-transform:none;letter-spacing:0"></span></span></div>
+    <div class="grid k6" id="kpi-vsl"></div>
+    <div class="grid c2" style="margin-top:14px">
+      <div class="card"><h3>Embudo VSL → compra</h3><div class="sub">Vistas, plays, pitch y clics vienen de Vturb (sesiones únicas). Compras = altas reales de Ruta Black en la base.</div><div id="fv-rb"></div></div>
+      <div class="card"><h3>Retención del VSL</h3><div class="sub" id="rb-ret-sub">% de quienes dieron play que siguen viendo en cada segundo · últimos 30 días</div><div class="chart"><canvas id="ch-rb-ret"></canvas></div></div>
+    </div>
+    <div class="grid c2" style="margin-top:14px">
+      <div class="card"><h3>VSL por día</h3><div class="sub">Plays, llegaron al pitch, clics al botón y compras</div><div class="chart"><canvas id="ch-rb-day"></canvas></div></div>
+      <div class="card"><h3>Por origen del tráfico</h3><div class="sub" style="display:flex;gap:8px;align-items:center">Desglose de Vturb por <select id="rb-utm-k" class="btn" onchange="renderRB(ctx())" style="padding:2px 8px;font-size:.75rem"><option value="utm_campaign">utm_campaign</option><option value="utm_content">utm_content (anuncio)</option><option value="utm_source">utm_source</option></select></div><div class="tw" style="max-height:330px"><table id="t-rb-utm"></table></div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3>Métricas personalizadas del player</h3><div class="sub">Puntos marcados en Vturb · últimos 30 días</div><div class="tw"><table id="t-rb-cm"></table></div></div>
+    <div class="sec">Miembros</div>
+    <div class="card"><h3>Miembros Ruta Black</h3><div class="sub">Pagadores (Stripe) e incluidos con Ruta 90 · estado actual</div><div class="tw" style="max-height:520px"><table id="t-rb-mem"></table></div></div>
+    <div class="sec adm">Pixel Ruta Black · Conversions API</div>
+    <div class="card adm"><h3>Eventos enviados al pixel 1154419420764931</h3><div class="sub">Cada pago de Ruta Black (Stripe) se manda a Meta: el primer pago como <b>Purchase</b> y los siguientes como <b>RenovacionMembresia</b>. Corre cada 30 min.</div><div class="tw" style="max-height:360px"><table id="t-rb-capi"></table></div></div>
+  </section>
+
   <!-- CLIENTES / CONTRATOS / ACCESOS -->
   <section id="v-acceso" class="view">
     <div class="grid k4" id="kpi-acc"></div>
@@ -453,7 +475,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 const CFG = window.DASH_CONFIG;
 const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 const sb = LIVE ? supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null;
-const TABLES = ["funnels","products","closers","contacts","events","appointments","sales","installments","payments","ad_spend","payout_rules","tools","contracts","course_access","call_reviews","closer_forms","onboarding_1a1"];
+const TABLES = ["funnels","products","closers","contacts","events","appointments","sales","installments","payments","ad_spend","payout_rules","tools","contracts","course_access","call_reviews","closer_forms","onboarding_1a1","vturb_players","vturb_daily","vturb_daily_utm","vturb_retention","vturb_custom_metrics","meta_capi_events"];
 let D = {}, ROLE = "admin", charts = {};
 
 async function fetchAll(t){
@@ -486,7 +508,7 @@ function index(){
   paysBySale=group(D.payments.filter(p=>p.sale_id),p=>p.sale_id);
   instBySale=group(D.installments,i=>i.sale_id);
   apptsByC=group(D.appointments,a=>a.contact_id); evByC=group(D.events,e=>e.contact_id); salesByC=group(D.sales,s=>s.contact_id);
-  ["contracts","course_access","call_reviews","closer_forms","onboarding_1a1"].forEach(t=>D[t]=D[t]||[]);
+  ["contracts","course_access","call_reviews","closer_forms","onboarding_1a1","vturb_players","vturb_daily","vturb_daily_utm","vturb_retention","vturb_custom_metrics","meta_capi_events"].forEach(t=>D[t]=D[t]||[]);
   cfByAp=group(D.closer_forms.filter(f=>f.appointment_id),f=>f.appointment_id); cfByC=group(D.closer_forms.filter(f=>f.contact_id),f=>f.contact_id);
   D.call_reviews.forEach(r=>{ if(typeof r.analisis_json==="string"){ try{ r.analisis_json=JSON.parse(r.analisis_json);}catch(e){ r.analisis_json=null; } } });
   const byGid=Object.fromEntries(D.contacts.filter(c=>c.ghl_contact_id).map(c=>[c.ghl_contact_id,c.id]));
@@ -641,7 +663,7 @@ function render(){
   if(allowed&&!allowed.includes(document.querySelector(".tab.on")?.dataset.v)) document.querySelector('.tab[data-v="closers"]').click();
   $("mode").textContent = LIVE ? `en vivo · ${ROLE}` : "vista previa · datos reales, contacto enmascarado";
   const x=ctx(), m=metrics(x);
-  renderResumen(x,m); renderFunnel(x); renderCash(x,m); renderClosers(x); renderProductos(x); renderAcceso(); renderClientes(); try{ renderOnboarding(); }catch(e){ console.error("renderOnboarding:",e); }
+  renderResumen(x,m); renderFunnel(x); renderCash(x,m); renderClosers(x); renderProductos(x); renderAcceso(); try{ renderRB(x); }catch(e){ console.error("renderRB:",e); } renderClientes(); try{ renderOnboarding(); }catch(e){ console.error("renderOnboarding:",e); }
 }
 
 let LASTX=null, LASTM=null;
@@ -1106,6 +1128,105 @@ function renderAcceso(){
   // accesos sin venta
   const orph=D.course_access.filter(a=>a.activo&&!(a.contact_id&&(salesByC[a.contact_id]||[]).some(s=>CURSO_DE[s.product_id]===a.producto)));
   $("t-orph").innerHTML=`<tr><th>Contacto</th><th>Curso</th><th>Desde</th></tr>`+(orph.map(a=>`<tr${a.contact_id?` class="click" onclick="journey('${a.contact_id}')"`:""}><td>${esc(C[a.contact_id]?.nombre||"Contacto GHL "+a.ghl_contact_id.slice(0,6)+"… (no está en la base)")}</td><td>${esc(a.producto)}</td><td>${fdate(a.desde)}</td></tr>`).join("")||`<tr><td colspan="3" class="muted">Ninguno.</td></tr>`);
+}
+// ---------------------------------------------------------------- RUTA BLACK
+const RB_PIXEL="1154419420764931";
+function renderRB(x){
+  const rbSales=D.sales.filter(s=>PR[s.product_id]?.tipo==="membresia");
+  const act=rbSales.filter(s=>s.estado==="activa");
+  const rbPays=D.payments.filter(p=>p.estado==="pagado"&&PR[salesById[p.sale_id]?.product_id]?.tipo==="membresia");
+  const paysPer=rbPays.filter(p=>x.inR(p.fecha));
+  const mrr=sum(act,s=>PR[s.product_id]?.intervalo==="anio"?s.valor_total/12:+s.valor_total);
+  const altas=rbSales.filter(s=>x.inR(s.fecha_venta));
+  const bajas=rbSales.filter(s=>s.estado==="cancelada"&&x.inR(s.updated_at));
+  const payC=new Set(rbSales.map(s=>s.contact_id));
+  const incl=D.course_access.filter(a=>a.producto==="Ruta Black"&&a.activo&&!(a.contact_id&&payC.has(a.contact_id)));
+  const bruto=sum(paysPer,"monto_bruto"), fee=sum(paysPer,"fee");
+  const churnBase=act.length+bajas.length;
+  $("kpi-rbx").innerHTML=[
+    kpi("Miembros pagadores",fmt(act.length),`${fmt(incl.length)} más con acceso incluido (Ruta 90)`,"hero"),
+    kpi("MRR",usd(mrr),`ARR ${usd(mrr*12)}`),
+    kpi("Altas del periodo",fmt(altas.length),`${fmt(bajas.length)} ${bajas.length===1?"baja":"bajas"} · churn ${pct(bajas.length,churnBase)}`),
+    kpi("Cobrado del periodo",usd(bruto),`neto ${usd(bruto-fee)} · ${fmt(paysPer.length)} cobros`),
+    kpi("Ticket por miembro",usd(act.length?sum(act,s=>sum((paysBySale[s.id]||[]).filter(p=>p.estado==="pagado"),"monto_bruto"))/act.length:0),"cobrado acumulado / activos"),
+    kpi("Miembros → Ruta 90",fmt(act.filter(s=>(salesByC[s.contact_id]||[]).some(isHT)).length),"activos que ya compraron high-ticket"),
+  ].join("");
+
+  // ---- Vturb
+  const players=D.vturb_players.slice().sort((a,b)=>(b.producto==="ruta-black")-(a.producto==="ruta-black")||String(b.created_at).localeCompare(String(a.created_at)));
+  const sel=$("rb-player"); const cur=sel.value;
+  sel.innerHTML=players.map(p=>`<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join("")||`<option value="">Sin videos sincronizados</option>`;
+  sel.value=players.some(p=>p.id===cur)?cur:(players[0]?.id||"");
+  const pl=players.find(p=>p.id===sel.value);
+  const last=D.vturb_players.reduce((m,p)=>p.synced_at>m?p.synced_at:m,"");
+  $("rb-sync").textContent=last?`Vturb al ${fdt(last)}`:"";
+  $("rb-warn").innerHTML=!D.vturb_players.length&&ROLE==="admin"?`<div class="card" style="border-color:var(--warn);margin-bottom:14px"><b>Vturb aún no sincroniza.</b> <span class="muted">Falta el secret <code>VTURB_API_KEY</code> en Supabase o la función <code>vturb-sync</code> todavía no corrió (cron cada 30 min).</span></div>`:"";
+  const dd=pl?D.vturb_daily.filter(d=>d.player_id===pl.id&&x.inR(d.fecha)):[];
+  const vistas=sum(dd,"vistas_unicas"), plays=sum(dd,"plays_unicos"), pitch=sum(dd,"sobre_pitch"), clics=sum(dd,"clics_unicos");
+  const fin=sum(dd,"finalizados"), convVt=sum(dd,"conversiones");
+  const compras=altas.length;
+  $("kpi-vsl").innerHTML=[
+    kpi("Vistas únicas",fmt(vistas),`${fmt(sum(dd,"vistas"))} vistas totales`),
+    kpi("Play rate",pct(plays,vistas),`${fmt(plays)} plays únicos`),
+    kpi("Llegan al pitch",pct(pitch,plays),`${fmt(pitch)} pasaron el ${pl?.pitch_time?Math.floor(pl.pitch_time/60)+":"+pad(pl.pitch_time%60):"pitch"}`),
+    kpi("Clic en el botón",pct(clics,pitch),`${fmt(clics)} clics únicos · ${pct(clics,plays)} de los plays`),
+    kpi("Compras",fmt(compras),`${pct(compras,vistas)} de las vistas · ${pct(compras,clics)} de los clics`),
+    kpi("Conversiones en Vturb",fmt(convVt),convVt?`${fmt(fin)} vieron el video completo`:"esperando webhook de GHL → Vturb"),
+  ].join("");
+  $("fv-rb").innerHTML=funnelViz([["Vistas únicas",vistas],["Dieron play",plays],["Llegaron al pitch",pitch],["Clic al botón",clics],["Compraron",compras]],{minBase:5,ctxName:"VSL Ruta Black"}).html;
+
+  // retención
+  const ret=pl?D.vturb_retention.filter(r=>r.player_id===pl.id).sort((a,b)=>a.segundo-b.segundo):[];
+  const base=Math.max(1,...ret.map(r=>+r.usuarios||0));
+  charts["ch-rb-ret"]?.destroy();
+  charts["ch-rb-ret"]=new Chart($("ch-rb-ret"),{type:"line",
+    data:{labels:ret.map(r=>`${Math.floor(r.segundo/60)}:${pad(r.segundo%60)}`),datasets:[{label:"Siguen viendo",data:ret.map(r=>Math.round((+r.usuarios||0)/base*1000)/10),borderColor:cssv("var(--s1)"),backgroundColor:"rgba(57,255,96,.10)",fill:true,pointRadius:0,tension:.25,borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.parsed.y}% sigue viendo`}}},
+      scales:{x:{grid:{display:false},ticks:{color:"rgba(239,246,240,.5)",maxTicksLimit:12}},y:{min:0,max:100,grid:{color:"rgba(57,255,96,.06)"},ticks:{color:"rgba(239,246,240,.5)",callback:v=>v+"%"}}}}});
+  const atPitch=pl?.pitch_time!=null?ret.filter(r=>r.segundo<=pl.pitch_time).pop():null;
+  $("rb-ret-sub").textContent=`% de quienes dieron play que siguen viendo en cada segundo · últimos 30 días`+(atPitch?` · en el pitch sigue el ${Math.round(atPitch.usuarios/base*100)}%`:"");
+
+  // por día
+  const days=uniq(dd.map(d=>d.fecha)).sort(); const altasByDay=group(altas,s=>day(s.fecha_venta));
+  if(x.from&&x.to){ days.length=0; for(let d=new Date(x.from+"T12:00:00"); d<=new Date(x.to+"T12:00:00"); d.setDate(d.getDate()+1)) days.push(ymd(d)); }
+  const ddBy=Object.fromEntries(dd.map(d=>[d.fecha,d]));
+  charts["ch-rb-day"]?.destroy();
+  const ln=(label,key,color)=>({type:"line",label,data:days.map(k=>+(ddBy[k]?.[key])||0),borderColor:cssv(color),backgroundColor:cssv(color),pointRadius:2,tension:.25,borderWidth:2,yAxisID:"y"});
+  charts["ch-rb-day"]=new Chart($("ch-rb-day"),{data:{labels:days.map(fdate),datasets:[
+      ln("Plays únicos","plays_unicos","var(--s3)"),ln("Llegaron al pitch","sobre_pitch","var(--s2)"),ln("Clics al botón","clics_unicos","var(--s1)"),
+      {type:"bar",label:"Compras",data:days.map(k=>(altasByDay[k]||[]).length),backgroundColor:"rgba(196,40,40,.75)",borderRadius:5,maxBarThickness:22,yAxisID:"y2"}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},
+      plugins:{legend:{labels:{color:"rgba(239,246,240,.7)",boxWidth:10}}},
+      scales:{x:{grid:{display:false},ticks:{color:"rgba(239,246,240,.5)",maxRotation:0,autoSkipPadding:14}},
+        y:{beginAtZero:true,grid:{color:"rgba(57,255,96,.06)"},ticks:{color:"rgba(239,246,240,.5)",precision:0}},
+        y2:{position:"right",beginAtZero:true,grid:{display:false},ticks:{color:"rgba(255,138,131,.8)",precision:0}}}}});
+
+  // por UTM
+  const k=$("rb-utm-k").value;
+  const uu=pl?D.vturb_daily_utm.filter(u=>u.player_id===pl.id&&u.query_key===k&&x.inR(u.fecha)):[];
+  const gu=Object.entries(group(uu,u=>u.valor)).map(([v,a])=>({v,vi:sum(a,"vistas"),pl:sum(a,"plays"),pi:sum(a,"sobre_pitch"),cl:sum(a,"clics"),cv:sum(a,"conversiones"),usd:sum(a,"ingresos_usd")})).sort((a,b)=>b.vi-a.vi);
+  $("t-rb-utm").innerHTML=`<tr><th>${esc(k)}</th><th class="num">Vistas</th><th class="num">Plays</th><th class="num">Pitch</th><th class="num">% pitch</th><th class="num">Clics</th><th class="num">Conv.</th><th class="num">Ingresos</th></tr>`+
+    (gu.map(r=>`<tr><td>${esc(r.v==="null"||!r.v?"(sin valor)":r.v)}</td><td class="num">${fmt(r.vi)}</td><td class="num">${fmt(r.pl)}</td><td class="num">${fmt(r.pi)}</td><td class="num">${pct(r.pi,r.pl)}</td><td class="num">${fmt(r.cl)}</td><td class="num">${fmt(r.cv)}</td><td class="num">${usd(r.usd)}</td></tr>`).join("")||`<tr><td colspan="8" class="muted">Sin datos de origen en el periodo.</td></tr>`);
+  const cm=pl?D.vturb_custom_metrics.filter(m=>m.player_id===pl.id).sort((a,b)=>a.segundo-b.segundo):[];
+  $("t-rb-cm").innerHTML=`<tr><th>Métrica</th><th class="num">Segundo</th><th class="num">Llegaron</th><th class="num">De</th><th class="num">%</th></tr>`+
+    (cm.map(m=>`<tr><td>${esc(m.nombre)}</td><td class="num">${Math.floor(m.segundo/60)}:${pad(m.segundo%60)}</td><td class="num">${fmt(m.usuarios_sobre)}</td><td class="num">${fmt(m.usuarios)}</td><td class="num">${m.engagement_rate!=null?(+m.engagement_rate).toFixed(1)+"%":pct(m.usuarios_sobre,m.usuarios)}</td></tr>`).join("")||`<tr><td colspan="5" class="muted">Sin métricas personalizadas sincronizadas.</td></tr>`);
+
+  // ---- miembros
+  const addI=(d,n,u)=>{const t=new Date(d); u==="anio"?t.setFullYear(t.getFullYear()+n):t.setMonth(t.getMonth()+n); return t.toISOString();};
+  const mem=rbSales.map(s=>{const ps=(paysBySale[s.id]||[]).filter(p=>p.estado==="pagado").sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
+      const lp=ps[ps.length-1]; const iv=PR[s.product_id]?.intervalo; return {cid:s.contact_id,plan:PR[s.product_id]?.nombre.replace("Ruta Black · ",""),alta:s.fecha_venta,n:ps.length,tot:sum(ps,"monto_bruto"),last:lp?.fecha,next:s.estado==="activa"&&lp?addI(lp.fecha,1,iv):null,st:s.estado==="activa"?"suscripcion":"cancelada",acc:accesoDe(s.contact_id,"Ruta Black")};})
+    .concat(incl.map(a=>({cid:a.contact_id,gid:a.ghl_contact_id,plan:"Incluido con Ruta 90",alta:a.desde,n:0,tot:0,last:null,next:null,st:"incluido",acc:a})))
+    .sort((a,b)=>String(b.alta).localeCompare(String(a.alta)));
+  $("t-rb-mem").innerHTML=`<tr><th>Miembro</th><th>Plan</th><th>Alta</th><th>Origen</th><th class="num">Cobros</th><th class="num">Cobrado</th><th>Último cobro</th><th>Próximo cobro (est.)</th><th>Estado</th><th>Acceso</th></tr>`+
+    (mem.map(r=>`<tr${r.cid?` class="click" onclick="journey('${r.cid}')"`:""}><td>${esc(C[r.cid]?.nombre||(r.gid?"Contacto GHL "+r.gid.slice(0,6)+"…":"—"))}</td><td>${esc(r.plan)}</td><td>${fdate(r.alta)}</td><td class="muted">${r.cid?esc(srcOf(C[r.cid])):"—"}</td><td class="num">${r.n}</td><td class="num">${usd(r.tot)}</td><td>${fdate(r.last)}</td><td>${r.next?fdate(r.next):"—"}</td><td>${r.st==="incluido"?`<span class="pill"><i style="background:var(--s3)"></i>Incluido</span>`:pill(r.st)}</td><td>${accPill(r.acc)}</td></tr>`).join("")||`<tr><td colspan="10" class="muted">Sin miembros.</td></tr>`);
+
+  // ---- CAPI
+  const ev=D.meta_capi_events.filter(e=>e.pixel_id===RB_PIXEL).sort((a,b)=>String(b.event_time).localeCompare(String(a.event_time)));
+  const pid=new Set(ev.filter(e=>e.estado==="enviado").map(e=>e.payment_id));
+  const pend=rbPays.filter(p=>!pid.has(p.id)&&new Date(p.fecha)>new Date(Date.now()-7*864e5));
+  $("t-rb-capi").innerHTML=`<tr><th>Fecha del pago</th><th>Miembro</th><th>Evento</th><th class="num">Valor</th><th>Estado</th><th>Enviado</th></tr>`+
+    pend.map(p=>`<tr><td>${fdate(p.fecha)}</td><td>${esc(C[p.contact_id]?.nombre||"—")}</td><td class="muted">—</td><td class="num">${usd(p.monto_bruto)}</td><td><span class="pill"><i style="background:var(--warn)"></i>Pendiente</span></td><td class="muted">próximo sync</td></tr>`).join("")+
+    (ev.map(e=>`<tr><td>${fdate(e.event_time)}</td><td>${esc(C[e.contact_id]?.nombre||"—")}</td><td>${esc(e.event_name)}</td><td class="num">${usd(e.valor,2)}</td><td>${e.estado==="enviado"?`<span class="pill"><i style="background:var(--good)"></i>Enviado</span>`:`<span class="pill" title="${esc(JSON.stringify(e.respuesta||{}).slice(0,300))}"><i style="background:var(--crit)"></i>Error ${e.http_status||""}</span>`}</td><td>${fdt(e.sent_at)}</td></tr>`).join("")||(pend.length?"":`<tr><td colspan="6" class="muted">Aún no se enviaron eventos. Falta el secret <code>META_RB_CAPI_TOKEN</code> o no hubo pagos en los últimos 7 días.</td></tr>`));
 }
 function openContract(cid,saleId,kid){
   const k=kid?D.contracts.find(z=>z.id===kid):null; const ss=salesByC[cid]||[]; const prev=(contrByC[cid]||[]);

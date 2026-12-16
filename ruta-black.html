@@ -742,7 +742,7 @@ var CONFIG = {
   CUPOS_URL: '',               // Opcional: JSON {"tomados":3,"recientes":[{"nombre":"María","ciudad":"Houston"}]}
   SOPORTE: 'https://wa.link/j2s0t6',
   MOSTRAR_REGALO: true,        // true = muestra las 3 guías de regalo (mencionadas en el VSL). false = las oculta.
-  META_PIXEL_ID: ''            // Opcional: ID del Píxel de Meta (solo PageView en navegador para no duplicar con CAPI).
+  META_PIXEL_ID: '1154419420764931' // Píxel Ruta Black (distinto al de Ruta 90). En navegador: PageView + eventos del VSL. La compra (Purchase) va por CAPI desde Supabase (vturb-sync).
 };
 
 (function(){
@@ -873,6 +873,36 @@ var CONFIG = {
     if (d.type === 'videoTimeUpdate' && t >= segObjetivo) revelar();
     if (d.type === 'videoEnded' || d.type === 'ended') revelar();
   });
+  /* Píxel Ruta Black · eventos del VSL (independiente de la revelación).
+     ViewContent = empezó a verlo con sonido · VSL_25/50/75 = avance · VSL_Pitch = llegó al pitch (9:45)
+     InitiateCheckout = clic en el botón de Vturb. event_id único por visita para poder deduplicar. */
+  (function(){
+    if (!C.META_PIXEL_ID || !window.fbq) return;
+    var sent = {}, vid = 'vsl' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+    var DUR = 697; // duración del VSL en segundos (11:37)
+    function once(name, custom, data){
+      if (sent[name]) return; sent[name] = 1;
+      var opt = {eventID: vid + '_' + name};
+      var d = Object.assign({content_name: 'VSL Ruta Black', content_ids: [C.VIDEO_ID]}, data || {});
+      custom ? fbq('trackCustom', name, d, opt) : fbq('track', name, d, opt);
+    }
+    window.addEventListener('message', function(ev){
+      var d = ev.data;
+      if (typeof d === 'string') { try { d = JSON.parse(d); } catch(e){ return; } }
+      if (!d || typeof d !== 'object' || String(d.mime || '').indexOf('smartplayer') !== 0) return;
+      if (d.id && d.id !== C.VIDEO_ID) return;
+      var type = String(d.type || ''), t = d.payload && typeof d.payload.time === 'number' ? d.payload.time : NaN;
+      if (type === 'videoTimeUpdate' && t >= 3) once('ViewContent', false, {value: 0, currency: 'USD'});
+      if (type === 'videoTimeUpdate') {
+        if (t >= DUR * .25) once('VSL_25', true);
+        if (t >= DUR * .50) once('VSL_50', true);
+        if (t >= C.MOSTRAR_EN_SEG) once('VSL_Pitch', true);
+        if (t >= DUR * .75) once('VSL_75', true);
+      }
+      if (/click|cta|button/i.test(type)) once('InitiateCheckout', false, {value: 47, currency: 'USD', content_type: 'product', content_ids: ['ruta-black-mensual']});
+    });
+  })();
+
   /* Respaldo: si el reproductor no da señales en 20 segundos (no cargó), mostramos la oferta para no dejar la página sin botón */
   setTimeout(function(){ if (!listo && !revelado) revelar(); }, 20000);
 })();
