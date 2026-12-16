@@ -382,6 +382,10 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
       <div class="card"><h3>VSL por día</h3><div class="sub">Plays, llegaron al pitch, clics al botón y compras</div><div class="chart"><canvas id="ch-rb-day"></canvas></div></div>
       <div class="card"><h3>Por origen del tráfico</h3><div class="sub" style="display:flex;gap:8px;align-items:center">Desglose de Vturb por <select id="rb-utm-k" class="btn" onchange="renderRB(ctx())" style="padding:2px 8px;font-size:.75rem"><option value="utm_campaign">utm_campaign</option><option value="utm_content">utm_content (anuncio)</option><option value="utm_source">utm_source</option></select></div><div class="tw" style="max-height:330px"><table id="t-rb-utm"></table></div></div>
     </div>
+    <div class="grid c2" style="margin-top:14px">
+      <div class="card"><h3>Por país</h3><div class="sub">Vistas, plays, pitch y clics: Vturb (país por IP de quien ve el video). Compras: país de la tarjeta con la que pagaron (Stripe).</div><div class="tw" style="max-height:360px"><table id="t-rb-pais"></table></div></div>
+      <div class="card"><h3>Ventas por origen</h3><div class="sub">Primer pago de cada miembro nuevo · origen = UTMs con los que llegó al checkout de GHL</div><div class="tw" style="max-height:360px"><table id="t-rb-src"></table></div></div>
+    </div>
     <div class="card" style="margin-top:14px"><h3>Métricas personalizadas del player</h3><div class="sub">Puntos marcados en Vturb · últimos 30 días</div><div class="tw"><table id="t-rb-cm"></table></div></div>
     <div class="sec">Miembros</div>
     <div class="card"><h3>Miembros Ruta Black</h3><div class="sub">Pagadores (Stripe) e incluidos con Ruta 90 · estado actual</div><div class="tw" style="max-height:520px"><table id="t-rb-mem"></table></div></div>
@@ -476,7 +480,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 const CFG = window.DASH_CONFIG;
 const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 const sb = LIVE ? supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null;
-const TABLES = ["funnels","products","closers","contacts","events","appointments","sales","installments","payments","ad_spend","payout_rules","tools","contracts","course_access","call_reviews","closer_forms","onboarding_1a1","vturb_players","vturb_daily","vturb_daily_utm","vturb_retention","vturb_custom_metrics","meta_capi_events"];
+const TABLES = ["funnels","products","closers","contacts","events","appointments","sales","installments","payments","ad_spend","payout_rules","tools","contracts","course_access","call_reviews","closer_forms","onboarding_1a1","vturb_players","vturb_daily","vturb_daily_utm","vturb_retention","vturb_custom_metrics","meta_capi_events","vturb_daily_country","rb_purchase_attr"];
 let D = {}, ROLE = "admin", charts = {};
 
 async function fetchAll(t){
@@ -509,7 +513,7 @@ function index(){
   paysBySale=group(D.payments.filter(p=>p.sale_id),p=>p.sale_id);
   instBySale=group(D.installments,i=>i.sale_id);
   apptsByC=group(D.appointments,a=>a.contact_id); evByC=group(D.events,e=>e.contact_id); salesByC=group(D.sales,s=>s.contact_id);
-  ["contracts","course_access","call_reviews","closer_forms","onboarding_1a1","vturb_players","vturb_daily","vturb_daily_utm","vturb_retention","vturb_custom_metrics","meta_capi_events"].forEach(t=>D[t]=D[t]||[]);
+  ["contracts","course_access","call_reviews","closer_forms","onboarding_1a1","vturb_players","vturb_daily","vturb_daily_utm","vturb_retention","vturb_custom_metrics","meta_capi_events","vturb_daily_country","rb_purchase_attr"].forEach(t=>D[t]=D[t]||[]);
   cfByAp=group(D.closer_forms.filter(f=>f.appointment_id),f=>f.appointment_id); cfByC=group(D.closer_forms.filter(f=>f.contact_id),f=>f.contact_id);
   D.call_reviews.forEach(r=>{ if(typeof r.analisis_json==="string"){ try{ r.analisis_json=JSON.parse(r.analisis_json);}catch(e){ r.analisis_json=null; } } });
   const byGid=Object.fromEntries(D.contacts.filter(c=>c.ghl_contact_id).map(c=>[c.ghl_contact_id,c.id]));
@@ -1132,6 +1136,7 @@ function renderAcceso(){
 }
 // ---------------------------------------------------------------- RUTA BLACK
 const RB_PIXEL="1154419420764931";
+const RB_ISO="US CO PE MX EC AR CL VE ES DO PA CR GT HN SV NI BO PY UY PR CA BR GB DE FR IT PT".split(" ");
 function renderRB(x){
   const rbSales=D.sales.filter(s=>PR[s.product_id]?.tipo==="membresia");
   const act=rbSales.filter(s=>s.estado==="activa");
@@ -1206,20 +1211,43 @@ function renderRB(x){
   const k=$("rb-utm-k").value;
   const uu=pl?D.vturb_daily_utm.filter(u=>u.player_id===pl.id&&u.query_key===k&&x.inR(u.fecha)):[];
   const gu=Object.entries(group(uu,u=>u.valor)).map(([v,a])=>({v,vi:sum(a,"vistas"),pl:sum(a,"plays"),pi:sum(a,"sobre_pitch"),cl:sum(a,"clics"),cv:sum(a,"conversiones"),usd:sum(a,"ingresos_usd")})).sort((a,b)=>b.vi-a.vi);
-  $("t-rb-utm").innerHTML=`<tr><th>${esc(k)}</th><th class="num">Vistas</th><th class="num">Plays</th><th class="num">Pitch</th><th class="num">% pitch</th><th class="num">Clics</th><th class="num">Conv.</th><th class="num">Ingresos</th></tr>`+
-    (gu.map(r=>`<tr><td>${esc(r.v==="null"||!r.v?"(sin valor)":r.v)}</td><td class="num">${fmt(r.vi)}</td><td class="num">${fmt(r.pl)}</td><td class="num">${fmt(r.pi)}</td><td class="num">${pct(r.pi,r.pl)}</td><td class="num">${fmt(r.cl)}</td><td class="num">${fmt(r.cv)}</td><td class="num">${usd(r.usd)}</td></tr>`).join("")||`<tr><td colspan="8" class="muted">Sin datos de origen en el periodo.</td></tr>`);
+  const ATTR0=Object.fromEntries(D.rb_purchase_attr.map(a=>[a.payment_id,a])); const fp0={}; rbPays.slice().sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))).forEach(p=>{fp0[p.sale_id]??=p;});
+  const compK={}; Object.values(fp0).filter(p=>x.inR(p.fecha)).forEach(p=>{const a=ATTR0[p.id]; if(!a||a.medio_ghl!=="order_form") return; const v=a[k]; if(v) compK[v]=(compK[v]||0)+1;});
+  $("t-rb-utm").innerHTML=`<tr><th>${esc(k)}</th><th class="num">Vistas</th><th class="num">Plays</th><th class="num">Pitch</th><th class="num">% pitch</th><th class="num">Clics</th><th class="num">Conv. Vturb</th><th class="num">Compras</th></tr>`+
+    (gu.map(r=>`<tr><td>${esc(r.v==="null"||!r.v?"(sin valor)":r.v)}</td><td class="num">${fmt(r.vi)}</td><td class="num">${fmt(r.pl)}</td><td class="num">${fmt(r.pi)}</td><td class="num">${pct(r.pi,r.pl)}</td><td class="num">${fmt(r.cl)}</td><td class="num">${fmt(r.cv)}</td><td class="num">${fmt(compK[r.v]||0)}</td></tr>`).join("")||`<tr><td colspan="8" class="muted">Sin datos de origen en el periodo.</td></tr>`);
   const cm=pl?D.vturb_custom_metrics.filter(m=>m.player_id===pl.id).sort((a,b)=>a.segundo-b.segundo):[];
   $("t-rb-cm").innerHTML=`<tr><th>Métrica</th><th class="num">Segundo</th><th class="num">Llegaron</th><th class="num">De</th><th class="num">%</th></tr>`+
     (cm.map(m=>`<tr><td>${esc(m.nombre)}</td><td class="num">${Math.floor(m.segundo/60)}:${pad(m.segundo%60)}</td><td class="num">${fmt(m.usuarios_sobre)}</td><td class="num">${fmt(m.usuarios)}</td><td class="num">${m.engagement_rate!=null?(+m.engagement_rate).toFixed(1)+"%":pct(m.usuarios_sobre,m.usuarios)}</td></tr>`).join("")||`<tr><td colspan="5" class="muted">Sin métricas personalizadas sincronizadas.</td></tr>`);
 
+  // ---- país y origen de las compras
+  const ATTR=Object.fromEntries(D.rb_purchase_attr.map(a=>[a.payment_id,a]));
+  const firstPay={}; rbPays.slice().sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))).forEach(p=>{firstPay[p.sale_id]??=p;});
+  const comprasN=Object.values(firstPay).filter(p=>x.inR(p.fecha));
+  const esN=(()=>{try{return new Intl.DisplayNames(["es"],{type:"region"});}catch(e){return null;}})();
+  const enN=(()=>{try{return new Intl.DisplayNames(["en"],{type:"region"});}catch(e){return null;}})();
+  const isoDe=(n)=>{ if(!n) return null; if(/^[A-Z]{2}$/.test(n)) return n; for(const c of RB_ISO){ if(enN&&enN.of(c)===n) return c; } return null; };
+  const nomPais=(k)=>k==="??"?"(desconocido)":(esN&&/^[A-Z]{2}$/.test(k)?esN.of(k):k);
+  const gp={};
+  (pl?D.vturb_daily_country.filter(d=>d.player_id===pl.id&&x.inR(d.fecha)):[]).forEach(d=>{const k=isoDe(d.pais)||d.pais||"??"; const g=gp[k]??={vi:0,pl:0,pi:0,cl:0,co:0,usd:0}; g.vi+=+d.vistas_unicas||0; g.pl+=+d.plays_unicos||0; g.pi+=+d.sobre_pitch||0; g.cl+=+d.clics_unicos||0;});
+  comprasN.forEach(p=>{const k=ATTR[p.id]?.pais_tarjeta||"??"; const g=gp[k]??={vi:0,pl:0,pi:0,cl:0,co:0,usd:0}; g.co++; g.usd+=+p.monto_bruto||0;});
+  const rowsP=Object.entries(gp).filter(([k,g])=>g.vi||g.co).sort((a,b)=>b[1].vi-a[1].vi||b[1].co-a[1].co);
+  $("t-rb-pais").innerHTML=`<tr><th>País</th><th class="num">Vistas</th><th class="num">Plays</th><th class="num">Pitch</th><th class="num">Clics</th><th class="num">Compras</th><th class="num">Conv.</th><th class="num">Ingresos</th></tr>`+
+    (rowsP.map(([k,g])=>`<tr><td>${esc(nomPais(k))}</td><td class="num">${fmt(g.vi)}</td><td class="num">${fmt(g.pl)}</td><td class="num">${fmt(g.pi)}</td><td class="num">${fmt(g.cl)}</td><td class="num">${fmt(g.co)}</td><td class="num">${g.vi?pct(g.co,g.vi):"—"}</td><td class="num">${usd(g.usd)}</td></tr>`).join("")||`<tr><td colspan="8" class="muted">Sin datos por país en el periodo.</td></tr>`);
+  const srcKey=(a)=>!a?"(sin sincronizar)":(a.medio_ghl!=="order_form"||!a.utm_source)?"(sin UTM en el checkout)":`${a.utm_source} / ${a.utm_medium||"—"}`;
+  const gs={};
+  comprasN.forEach(p=>{const a=ATTR[p.id]; const k=srcKey(a)+"||"+(a&&a.medio_ghl==="order_form"?(a.utm_campaign||"—")+"||"+(a.utm_content||"—"):"—||—"); const g=gs[k]??={n:0,usd:0,paises:new Set()}; g.n++; g.usd+=+p.monto_bruto||0; if(a?.pais_tarjeta) g.paises.add(a.pais_tarjeta);});
+  $("t-rb-src").innerHTML=`<tr><th>Fuente / medio</th><th>Campaña</th><th>Contenido</th><th class="num">Compras</th><th class="num">Ingresos</th><th>Países</th></tr>`+
+    (Object.entries(gs).sort((a,b)=>b[1].n-a[1].n).map(([k,g])=>{const [sm,ca,co]=k.split("||"); return `<tr><td>${esc(sm)}</td><td>${esc(ca)}</td><td>${esc(co)}</td><td class="num">${fmt(g.n)}</td><td class="num">${usd(g.usd)}</td><td class="muted">${[...g.paises].map(c=>esc(nomPais(c))).join(", ")||"—"}</td></tr>`;}).join("")||`<tr><td colspan="6" class="muted">Sin compras nuevas en el periodo.</td></tr>`);
+  const origenDe=(saleId,cid)=>{const fp=Object.values(firstPay).find(p=>p.sale_id===saleId); const a=fp&&ATTR[fp.id]; return a&&a.medio_ghl==="order_form"&&a.utm_source?`${a.utm_source} / ${a.utm_medium||"—"}${a.utm_campaign?" · "+a.utm_campaign:""}`:srcOf(C[cid]);};
+
   // ---- miembros
   const addI=(d,n,u)=>{const t=new Date(d); u==="anio"?t.setFullYear(t.getFullYear()+n):t.setMonth(t.getMonth()+n); return t.toISOString();};
   const mem=rbSales.map(s=>{const ps=(paysBySale[s.id]||[]).filter(p=>p.estado==="pagado").sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
-      const lp=ps[ps.length-1]; const iv=PR[s.product_id]?.intervalo; return {cid:s.contact_id,plan:PR[s.product_id]?.nombre.replace("Ruta Black · ",""),alta:s.fecha_venta,n:ps.length,tot:sum(ps,"monto_bruto"),last:lp?.fecha,next:s.estado==="activa"&&lp?addI(lp.fecha,1,iv):null,st:s.estado==="activa"?"suscripcion":"cancelada",acc:accesoDe(s.contact_id,"Ruta Black")};})
+      const lp=ps[ps.length-1]; const iv=PR[s.product_id]?.intervalo; return {sid:s.id,cid:s.contact_id,plan:PR[s.product_id]?.nombre.replace("Ruta Black · ",""),alta:s.fecha_venta,n:ps.length,tot:sum(ps,"monto_bruto"),last:lp?.fecha,next:s.estado==="activa"&&lp?addI(lp.fecha,1,iv):null,st:s.estado==="activa"?"suscripcion":"cancelada",acc:accesoDe(s.contact_id,"Ruta Black")};})
     .concat(incl.map(a=>({cid:a.contact_id,gid:a.ghl_contact_id,plan:"Incluido con Ruta 90",alta:a.desde,n:0,tot:0,last:null,next:null,st:"incluido",acc:a})))
     .sort((a,b)=>String(b.alta).localeCompare(String(a.alta)));
   $("t-rb-mem").innerHTML=`<tr><th>Miembro</th><th>Plan</th><th>Alta</th><th>Origen</th><th class="num">Cobros</th><th class="num">Cobrado</th><th>Último cobro</th><th>Próximo cobro (est.)</th><th>Estado</th><th>Acceso</th></tr>`+
-    (mem.map(r=>`<tr${r.cid?` class="click" onclick="journey('${r.cid}')"`:""}><td>${esc(C[r.cid]?.nombre||(r.gid?"Contacto GHL "+r.gid.slice(0,6)+"…":"—"))}</td><td>${esc(r.plan)}</td><td>${fdate(r.alta)}</td><td class="muted">${r.cid?esc(srcOf(C[r.cid])):"—"}</td><td class="num">${r.n}</td><td class="num">${usd(r.tot)}</td><td>${fdate(r.last)}</td><td>${r.next?fdate(r.next):"—"}</td><td>${r.st==="incluido"?`<span class="pill"><i style="background:var(--s3)"></i>Incluido</span>`:pill(r.st)}</td><td>${accPill(r.acc)}</td></tr>`).join("")||`<tr><td colspan="10" class="muted">Sin miembros.</td></tr>`);
+    (mem.map(r=>`<tr${r.cid?` class="click" onclick="journey('${r.cid}')"`:""}><td>${esc(C[r.cid]?.nombre||(r.gid?"Contacto GHL "+r.gid.slice(0,6)+"…":"—"))}</td><td>${esc(r.plan)}</td><td>${fdate(r.alta)}</td><td class="muted">${r.cid?esc(r.sid?origenDe(r.sid,r.cid):srcOf(C[r.cid])):"—"}</td><td class="num">${r.n}</td><td class="num">${usd(r.tot)}</td><td>${fdate(r.last)}</td><td>${r.next?fdate(r.next):"—"}</td><td>${r.st==="incluido"?`<span class="pill"><i style="background:var(--s3)"></i>Incluido</span>`:pill(r.st)}</td><td>${accPill(r.acc)}</td></tr>`).join("")||`<tr><td colspan="10" class="muted">Sin miembros.</td></tr>`);
 
   // ---- CAPI
   const ev=D.meta_capi_events.filter(e=>e.pixel_id===RB_PIXEL).sort((a,b)=>String(b.event_time).localeCompare(String(a.event_time)));

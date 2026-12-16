@@ -12,6 +12,42 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 
+<!-- Atribución: guarda los UTMs y, si la visita llega sin ellos, reusa los últimos (30 días) o infiere el origen por el referrer.
+     Reescribe la URL con history.replaceState ANTES de que cargue el iframe de Vturb, así Vturb (país + UTM) y el botón al checkout
+     de GHL reciben siempre el origen. Links a usar: ver claude/tracking-ruta-black.md en el proyecto. -->
+<script>
+(function(){
+  try {
+    var KEYS = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','ttclid','mc_id','ig'];
+    var LS = 'rb_attr', DIAS = 30;
+    var u = new URL(location.href), q = u.searchParams;
+    var pick = function(src){ var o = {}; KEYS.forEach(function(k){ if (src[k] || (src.get && src.get(k))) o[k] = src.get ? src.get(k) : src[k]; }); return o; };
+    var actual = pick(q), guardado = null;
+    try { guardado = JSON.parse(localStorage.getItem(LS) || 'null'); } catch(e) {}
+    if (guardado && (Date.now() - guardado.ts) > DIAS * 864e5) guardado = null;
+    var aplicar = null;
+    if (!actual.utm_source) {
+      var ref = ''; try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch(e) {}
+      var propio = /lifeofnena\.com$/.test(ref);
+      var porRef = !ref || propio ? null
+        : /instagram\./.test(ref) ? {utm_source:'instagram', utm_medium:'organico'}
+        : /facebook\.|fb\.com|fb\.me/.test(ref) ? {utm_source:'facebook', utm_medium:'organico'}
+        : /whatsapp|wa\.me/.test(ref) ? {utm_source:'whatsapp', utm_medium:'directo'}
+        : /youtube\.|youtu\.be/.test(ref) ? {utm_source:'youtube', utm_medium:'organico'}
+        : /tiktok\./.test(ref) ? {utm_source:'tiktok', utm_medium:'organico'}
+        : /google\./.test(ref) ? {utm_source:'google', utm_medium:'organico'}
+        : {utm_source: ref.replace(/^www\./,''), utm_medium:'referido'};
+      aplicar = porRef || (guardado && guardado.p) || {utm_source:'directo', utm_medium:'sin_utm'};
+      Object.keys(aplicar).forEach(function(k){ if (!q.get(k)) q.set(k, aplicar[k]); });
+      history.replaceState(null, '', u.pathname + '?' + q.toString() + u.hash);
+    }
+    var final = pick(q);
+    if (actual.utm_source || (aplicar && !guardado)) localStorage.setItem(LS, JSON.stringify({p: final, ts: Date.now()}));
+    if (!localStorage.getItem(LS + '_first')) localStorage.setItem(LS + '_first', JSON.stringify({p: final, ts: Date.now()}));
+  } catch(e) {}
+})();
+</script>
+
 <!-- Player de Vturb (ConverteAI) -->
 <script type="text/javascript"> var s=document.createElement("script"); s.src="https://scripts.converteai.net/lib/js/smartplayer-wc/v4/sdk.js", s.async=!0,document.head.appendChild(s); </script>
 
