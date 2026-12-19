@@ -354,7 +354,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
       <div class="tw" style="max-height:620px"><table id="t-llamadas"></table></div></div>
     <div class="sec">Detalle</div>
     <div class="card"><h3>Rendimiento por closer</h3><div class="sub">Llamadas con fecha en el periodo · ventas por fecha de venta</div><div class="tw"><table id="t-closers"></table></div></div>
-    <div class="card adm"><h3>Comisiones por closer</h3><div class="sub">Cuánto le corresponde a cada closer: su % sobre lo cobrado de la 1ª cuota de cada venta (ventas del periodo, sin canceladas ni reembolsadas). "Pendiente" = comisión que se libera cuando se termine de cobrar la 1ª cuota. Las cuotas siguientes no generan comisión.</div><div id="cl-com"></div></div>
+    <div class="card adm"><h3>Comisiones por closer</h3><div class="sub">Cuánto le corresponde a cada closer: su % sobre lo cobrado de la 1ª cuota de cada venta, menos 2.9% + $0.30 por transacción (ventas del periodo, sin canceladas ni reembolsadas). "Pendiente" = comisión que se libera cuando se termine de cobrar la 1ª cuota. Las cuotas siguientes no generan comisión.</div><div id="cl-com"></div></div>
     <div class="grid c2" style="margin-top:14px">
       <div class="card"><h3>Cash collected por closer</h3><div class="sub">Bruto cobrado de sus ventas (USD)</div><div class="chart"><canvas id="ch-closer"></canvas></div></div>
       <div class="card"><h3>Seguimientos abiertos</h3><div class="sub">Asistieron y quedaron "en seguimiento" sin compra posterior</div><div class="tw" style="max-height:300px"><table id="t-follow"></table></div></div>
@@ -522,6 +522,7 @@ function index(){
   contrByC=group(D.contracts,k=>k.contact_id); accByC=group(D.course_access.filter(a=>a.contact_id),a=>a.contact_id); revByC=group(D.call_reviews.filter(r=>r.contact_id),r=>r.contact_id);
   // Parte de cada pago que cae en la 1ª cuota (base de Closers y LLC). Sin venta o suscripción: cuenta entero.
   D.payments.forEach(p=>{p._b1=+p.monto_bruto; p._f1=+p.fee;});
+  // closers: a cada transacción se le resta una comisión universal de 2.9% + $0.30 (sin importar el método)
   D.sales.forEach(s=>{
     const ps0=(paysBySale[s.id]||[]);
     // Membresía (Ruta Black): ni Closers ni LLC; solo comisión de Stripe.
@@ -537,9 +538,10 @@ function index(){
       const m=+p.monto_bruto; p._b1=Math.max(0,Math.min(m,cap-acc)); p._f1=m?+p.fee*p._b1/m:0; acc+=m;
     });
   });
+  D.payments.forEach(p=>{ p._fu1 = p._b1>0 ? FEE_U(p._b1) : 0; p._c1 = Math.max(p._b1-p._fu1,0); });
   D.sales.forEach(s=>{
     const ps=(paysBySale[s.id]||[]).filter(p=>p.estado==="pagado");
-    s._b1=sum(ps,"_b1");
+    s._b1=sum(ps,"_b1"); s._fu1=sum(ps,"_fu1"); s._c1=sum(ps,"_c1");
     s._bruto=sum(ps,"monto_bruto"); s._neto=ps.reduce((a,p)=>a+(+p.monto_bruto-+p.fee),0);
     s._sub = s.modalidad==="suscripcion";
     s._saldo = s._sub||["cancelada","reembolsada"].includes(s.estado) ? 0 : Math.max(+s.valor_total-s._bruto,0);
@@ -556,6 +558,7 @@ function index(){
 const group=(a,f)=>a.reduce((m,x)=>((m[f(x)]??=[]).push(x),m),{});
 const sum=(a,k)=>a.reduce((s,x)=>s+(+(typeof k==="function"?k(x):x[k])||0),0);
 const uniq=a=>[...new Set(a)];
+const FEE_U=m=>+(m*0.029+0.30).toFixed(2);   // comisión universal que se descuenta a las closers por transacción
 const pad=n=>String(n).padStart(2,"0");
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const day=ts=>ts?ymd(new Date(ts.length===10?ts+"T12:00:00":ts)):null;
@@ -884,12 +887,21 @@ function renderCash(x,m){
     let rem=m.neto; const out=rules.map(r=>{const p1=!!r.solo_primera_cuota; let base, v, regla;
       if(r.base==="fijo_por_venta"){ base=nHT; v=nHT*(+r.monto_fijo||0); regla=`${usd(+r.monto_fijo||0)} fijo × ${nHT} cliente${nHT===1?"":"s"} HT (1er pago en el periodo)`; }
       else if(r.base==="herramientas"){ base=tc.total; v=tc.total; regla=`${tc.items.length} herramienta${tc.items.length===1?"":"s"} cobradas en el periodo`; }
+      else if(/^closer/i.test(r.beneficiario)){
+        // una fila por closer: % de (1ª cuota cobrada en el periodo − 2.9% + $0.30 por transacción)
+        const g={}; m.pays.filter(p=>p._b1>0).forEach(p=>{const id=salesById[p.sale_id]?.closer_id||"sin_asignar"; (g[id]??={b1:0,fu:0,n:0}); g[id].b1+=p._b1; g[id].fu+=p._fu1; g[id].n++;});
+        const sub=Object.entries(g).map(([id,o])=>{const pc=id==="sin_asignar"?0:(CL[id]?.comision_pct??r.pct); const b=Math.max(o.b1-o.fu,0);
+          return {nombre:id==="sin_asignar"?"Sin closer asignada":CL[id]?.nombre||id,pc,b1:o.b1,fu:o.fu,n:o.n,base:b,v:b*pc/100};}).filter(o=>o.pc>0||o.b1>0).sort((a,b)=>b.v-a.v);
+        base=sum(sub,"base"); v=sum(sub,"v"); regla=`${r.pct}% de la 1ª cuota cobrada − 2.9% + $0.30 por transacción`; rem-=v; return {r,base,v,regla,sub};
+      }
       else { base=r.base==="cobrado_bruto"?(p1?m.bruto1:m.bruto):r.base==="cobrado_neto"?(p1?m.neto1:m.neto):rem; v=base*r.pct/100; regla=`${r.pct}% de ${r.base.replace("_"," ")}${p1?" · solo 1ª cuota":""}`; }
       rem-=v; return {r,base,v,regla};});
     const remFinal=rem;
     $("payout").innerHTML=`<table><tr><th>Beneficiario</th><th>Regla</th><th class="num">Monto</th><th class="num">Queda</th></tr>`+
       `<tr><td>Cash neto</td><td class="muted">bruto ${usd(m.bruto,2)} − fees</td><td class="num"><b>${usd(m.neto,2)}</b></td><td class="num">${usd(m.neto,2)}</td></tr>`+
-      (()=>{let q=m.neto; return out.map(o=>{q-=o.v; return `<tr><td>${esc(o.r.beneficiario)}</td><td class="muted">${o.regla}</td><td class="num">${usd(o.v,2)}</td><td class="num">${usd(q,2)}</td></tr>`;}).join("");})()+
+      (()=>{let q=m.neto; return out.map(o=>{
+        if(o.sub) return o.sub.map(c=>{q-=c.v; return `<tr><td>${esc(c.nombre)} <span class="muted" style="font-size:.75rem">(closer)</span></td><td class="muted">${c.pc}% de (${usd(c.b1,2)} 1ª cuota − ${usd(c.fu,2)} comisión Stripe de ${c.n} transacci${c.n===1?"ón":"ones"}) = ${c.pc}% de ${usd(c.base,2)}${c.pc?"":" · sin comisión"}</td><td class="num">${usd(c.v,2)}</td><td class="num">${usd(q,2)}</td></tr>`;}).join("");
+        q-=o.v; return `<tr><td>${esc(o.r.beneficiario)}</td><td class="muted">${o.regla}</td><td class="num">${usd(o.v,2)}</td><td class="num">${usd(q,2)}</td></tr>`;}).join("");})()+
       `<tr><td><b>Eduardo</b></td><td class="muted">remanente final</td><td class="num"><b>${usd(remFinal,2)}</b></td><td class="num">${usd(0,2)}</td></tr></table>`+
       `<h4 style="margin:18px 0 8px">Herramientas</h4><table><tr><th>Herramienta</th><th>Pago</th><th class="num">Monto</th><th>Desde</th><th>Estado</th><th class="num">En el periodo</th><th></th></tr>`+
       ((D.tools||[]).slice().sort((a,b)=>(a.fecha_fin?1:0)-(b.fecha_fin?1:0)||a.nombre.localeCompare(b.nombre)).map(t=>{const c=tc.byId[t.id]||0; return `<tr><td>${esc(t.nombre)}</td><td>${t.periodicidad}</td><td class="num">${usd(t.monto,2)}</td><td>${fdate(t.fecha_inicio)}</td><td>${t.fecha_fin?`<span class="muted">baja ${fdate(t.fecha_fin)}</span>`:"activa"}</td><td class="num">${usd(c,2)}</td><td>${t.fecha_fin?"":`<button class="btn" style="padding:2px 8px;font-size:.75rem" onclick="endTool('${t.id}')">Dar de baja</button>`}</td></tr>`;}).join("")||`<tr><td colspan="7" class="muted">Sin herramientas. Agrégalas con "+ Herramienta".</td></tr>`)+`</table>`;
@@ -909,7 +921,7 @@ function renderClosers(x){
     const a=ap.filter(z=>(z.closer_id||"sin_asignar")===id), s=ss.filter(z=>(z.closer_id||"sin_asignar")===id);
     const asis=uniq(a.filter(z=>z.estado==="asistio").map(z=>z.contact_id)), ns=uniq(a.filter(z=>z.estado==="no_show").map(z=>z.contact_id)).filter(c=>!asis.includes(c));
     const cob=sum(s,z=>z._bruto); const pctc=CL[id]?.comision_pct??0;
-    return {id,n:uniq(a.map(z=>z.contact_id)).length,asis:asis.length,ns:ns.length,seg:a.filter(z=>apState(z)==="seguimiento").length,v:s.length,contr:sum(s,"valor_total"),cob,saldo:sum(s,z=>z._saldo),com:sum(s,z=>z._b1)*pctc/100,pctc};
+    return {id,n:uniq(a.map(z=>z.contact_id)).length,asis:asis.length,ns:ns.length,seg:a.filter(z=>apState(z)==="seguimiento").length,v:s.length,contr:sum(s,"valor_total"),cob,saldo:sum(s,z=>z._saldo),com:sum(s,z=>z._c1)*pctc/100,pctc};
   }).sort((a,b)=>b.cob-a.cob);
   $("t-closers").innerHTML=`<tr><th>Closer</th><th class="num">Leads agendados</th><th class="num">Asistieron</th><th class="num">No-show</th><th class="num">Show</th><th class="num">Seguimiento</th><th class="num">Ventas</th><th class="num">Cierre</th><th class="num">Contratado</th><th class="num">Cobrado</th><th class="num">Por cobrar</th><th class="num" title="Promedio del análisis IA de sus llamadas (form de la closer)">Score IA</th>${ROLE==="admin"?'<th class="num">Comisión (1ª cuota)</th>':''}</tr>`+
     rows.map(r=>`<tr><td>${esc(CL[r.id]?.nombre||"Sin asignar")}</td><td class="num">${r.n}</td><td class="num">${r.asis}</td><td class="num">${r.ns}</td><td class="num">${pct(r.asis,r.asis+r.ns)}</td><td class="num">${r.seg}</td><td class="num">${r.v}</td><td class="num">${pct(r.v,r.asis)}</td><td class="num">${usd(r.contr)}</td><td class="num">${usd(r.cob)}</td><td class="num">${usd(r.saldo)}</td><td class="num">${(()=>{const nm=(CL[r.id]?.nombre||"").toLowerCase().split(" ")[0]; const rv=D.call_reviews.filter(z=>nm&&String(z.closer||"").toLowerCase().includes(nm)&&z.calificacion!=null&&x.inR(z.fecha)); return rv.length?(sum(rv,"calificacion")/rv.length).toFixed(1)+`<span class="muted">/10 · ${rv.length}</span>`:"—";})()}</td>${ROLE==="admin"?`<td class="num">${usd(r.com,2)} <span class="muted">(${r.pctc}%)</span></td>`:''}</tr>`).join("");
@@ -917,14 +929,15 @@ function renderClosers(x){
   if(ROLE==="admin"){
     const cls=uniq(ss.map(z=>z.closer_id||"sin_asignar")).filter(id=>id==="sin_asignar"||(CL[id]?.comision_pct??0)>0);
     const blocks=cls.map(id=>{const pc=CL[id]?.comision_pct??0; const v=ss.filter(z=>(z.closer_id||"sin_asignar")===id).sort((a,b)=>a.fecha_venta.localeCompare(b.fecha_venta));
-      const rr=v.map(z=>{const cap=+z._cap||0, b1=Math.min(z._b1||0,cap); return {z,cap,b1,gan:b1*pc/100,pend:Math.max(cap-b1,0)*pc/100};});
+      const rr=v.map(z=>{const cap=+z._cap||0, b1=Math.min(z._b1||0,cap), fu=z._fu1||0, base=Math.max(b1-fu,0), rest=Math.max(cap-b1,0);
+        return {z,cap,b1,fu,base,gan:base*pc/100,pend:rest>0?Math.max(rest-FEE_U(rest),0)*pc/100:0};});
       const G=sum(rr,"gan"), Pn=sum(rr,"pend");
       return `<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h4 style="margin:0">${esc(CL[id]?.nombre||"Sin closer asignada")} <span class="muted" style="font-weight:400;font-size:.8rem">· ${pc}% de la 1ª cuota · ${v.length} venta${v.length===1?"":"s"}</span></h4><div style="font-size:.85rem">Le corresponde <b style="color:var(--neon)">${usd(G,2)}</b>${Pn>0.004?` <span class="muted">· pendiente ${usd(Pn,2)}</span>`:""}</div></div>
-        <div class="tw"><table><tr><th>Cliente</th><th>Venta</th><th>Modalidad</th><th class="num">Valor</th><th class="num">1ª cuota</th><th class="num">Cobrado de la 1ª cuota</th><th class="num">Comisión</th><th class="num">Pendiente</th></tr>`+
-        rr.map(o=>`<tr class="click" onclick="journey('${o.z.contact_id}')"><td>${esc(C[o.z.contact_id]?.nombre||"—")}</td><td>${fdate(o.z.fecha_venta)}</td><td class="muted">${esc(o.z.modalidad.replace("_"," "))}</td><td class="num">${usd(o.z.valor_total)}</td><td class="num">${usd(o.cap,2)}</td><td class="num">${usd(o.b1,2)}</td><td class="num"><b>${usd(o.gan,2)}</b></td><td class="num${o.pend>0.004?"":" muted"}">${usd(o.pend,2)}</td></tr>`).join("")+
-        `<tr><td colspan="5"><b>Total</b></td><td class="num"><b>${usd(sum(rr,"b1"),2)}</b></td><td class="num"><b>${usd(G,2)}</b></td><td class="num">${usd(Pn,2)}</td></tr></table></div></div>`;});
-    const TG=cls.reduce((a,id)=>{const pc=CL[id]?.comision_pct??0; return a+sum(ss.filter(z=>(z.closer_id||"sin_asignar")===id),z=>Math.min(z._b1||0,+z._cap||0))*pc/100;},0);
-    $("cl-com").innerHTML=(blocks.join("")||`<div class="muted">Sin ventas en el periodo.</div>`)+`<div class="muted" style="font-size:.78rem;margin-top:10px">Total comisiones de closers del periodo: <b>${usd(TG,2)}</b>. Es el % sobre lo cobrado (bruto) de la 1ª cuota; el pago de una cuota posterior no cambia la comisión.</div>`;
+        <div class="tw"><table><tr><th>Cliente</th><th>Venta</th><th>Modalidad</th><th class="num">Valor</th><th class="num">1ª cuota</th><th class="num">Cobrado de la 1ª cuota</th><th class="num" title="2.9% + $0.30 por cada transacción">− Comisión Stripe</th><th class="num">Base</th><th class="num">Comisión</th><th class="num">Pendiente</th></tr>`+
+        rr.map(o=>`<tr class="click" onclick="journey('${o.z.contact_id}')"><td>${esc(C[o.z.contact_id]?.nombre||"—")}</td><td>${fdate(o.z.fecha_venta)}</td><td class="muted">${esc(o.z.modalidad.replace("_"," "))}</td><td class="num">${usd(o.z.valor_total)}</td><td class="num">${usd(o.cap,2)}</td><td class="num">${usd(o.b1,2)}</td><td class="num muted">−${usd(o.fu,2)}</td><td class="num">${usd(o.base,2)}</td><td class="num"><b>${usd(o.gan,2)}</b></td><td class="num${o.pend>0.004?"":" muted"}">${usd(o.pend,2)}</td></tr>`).join("")+
+        `<tr><td colspan="5"><b>Total</b></td><td class="num"><b>${usd(sum(rr,"b1"),2)}</b></td><td class="num muted">−${usd(sum(rr,"fu"),2)}</td><td class="num"><b>${usd(sum(rr,"base"),2)}</b></td><td class="num"><b>${usd(G,2)}</b></td><td class="num">${usd(Pn,2)}</td></tr></table></div></div>`;});
+    const TG=cls.reduce((a,id)=>{const pc=CL[id]?.comision_pct??0; return a+sum(ss.filter(z=>(z.closer_id||"sin_asignar")===id),z=>Math.max(Math.min(z._b1||0,+z._cap||0)-(z._fu1||0),0))*pc/100;},0);
+    $("cl-com").innerHTML=(blocks.join("")||`<div class="muted">Sin ventas en el periodo.</div>`)+`<div class="muted" style="font-size:.78rem;margin-top:10px">Total comisiones de closers del periodo: <b>${usd(TG,2)}</b>. Base = lo cobrado de la 1ª cuota menos una comisión Stripe universal de 2.9% + $0.30 por cada transacción (se aplica igual sea Stripe, PayPal, Zelle o transferencia). Las cuotas posteriores no generan comisión.</div>`;
   }
   // cabecera: KPIs generales + MVP + ranking por facturación
   const real=rows.filter(r=>r.id!=="sin_asignar");
