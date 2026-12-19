@@ -384,7 +384,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
       <div class="card"><h3>Por origen del tráfico</h3><div class="sub" style="display:flex;gap:8px;align-items:center">Desglose de Vturb por <select id="rb-utm-k" class="btn" onchange="renderRB(ctx())" style="padding:2px 8px;font-size:.75rem"><option value="utm_campaign">utm_campaign</option><option value="utm_content">utm_content (anuncio)</option><option value="utm_source">utm_source</option></select></div><div class="tw" style="max-height:330px"><table id="t-rb-utm"></table></div></div>
     </div>
     <div class="grid c2" style="margin-top:14px">
-      <div class="card"><h3>Por país</h3><div class="sub">Vistas, plays, pitch y clics: Vturb (país por IP de quien ve el video). Compras: país de la tarjeta con la que pagaron (Stripe).</div><div class="tw" style="max-height:360px"><table id="t-rb-pais"></table></div></div>
+      <div class="card"><h3>Por país</h3><div class="sub">Vistas, plays, pitch, clics y conversiones: Vturb (país por la IP de quien ve el video). Compras: ventas desde el VSL por país de la tarjeta (Stripe). Pueden diferir: alguien puede ver desde EE. UU. y pagar con tarjeta de Colombia.</div><div class="tw" style="max-height:360px"><table id="t-rb-pais"></table></div></div>
       <div class="card"><h3>Ventas por origen</h3><div class="sub">Primer pago de cada miembro nuevo · origen = UTMs con los que llegó al checkout de GHL</div><div class="tw" style="max-height:360px"><table id="t-rb-src"></table></div></div>
     </div>
     <div class="card" style="margin-top:14px"><h3>Métricas personalizadas del player</h3><div class="sub">Puntos marcados en Vturb · últimos 30 días</div><div class="tw"><table id="t-rb-cm"></table></div></div>
@@ -1164,7 +1164,8 @@ function renderAcceso(){
 }
 // ---------------------------------------------------------------- RUTA BLACK
 const RB_PIXEL="1154419420764931";
-const RB_ISO="US CO PE MX EC AR CL VE ES DO PA CR GT HN SV NI BO PY UY PR CA BR GB DE FR IT PT".split(" ");
+const RB_ISO=(()=>{const L="ABCDEFGHIJKLMNOPQRSTUVWXYZ",o=[];for(const a of L)for(const b of L)o.push(a+b);return o;})();
+const RB_ISO_BY_NAME={};
 function renderRB(x){
   const rbSales=D.sales.filter(s=>PR[s.product_id]?.tipo==="membresia");
   const act=rbSales.filter(s=>s.estado==="activa");
@@ -1210,7 +1211,7 @@ function renderRB(x){
   const eng=engW.length?sum(engW,d=>(+d.engagement_rate)*(+d.plays_unicos))/sum(engW,"plays_unicos"):null;
   $("kpi-vsl").innerHTML=[
     kpi("Visitas a la página",fmt(visitas),visitas?`${fmt(visitantes)} visitantes únicos`:"se miden desde el 16-dic"),
-    kpi("Vistas únicas del VSL",fmt(vistas),`${pct(vistas,visitantes)} de los visitantes · ${fmt(sum(dd,"vistas"))} totales`),
+    kpi("Vistas únicas del VSL",fmt(vistas),`${fmt(sum(dd,"vistas"))} vistas totales · fuente Vturb`),
     kpi("Play rate",pct(plays,vistas),`${fmt(plays)} plays únicos`),
     kpi("Engagement",eng==null?"—":eng.toFixed(1)+"%",`% promedio del video que ven quienes dan play`),
     kpi("Llegan al pitch",pct(pitch,plays),`${fmt(pitch)} pasaron el ${pl?.pitch_time?Math.floor(pl.pitch_time/60)+":"+pad(pl.pitch_time%60):"pitch"}`),
@@ -1283,12 +1284,12 @@ function renderRB(x){
   // por UTM
   const k=$("rb-utm-k").value;
   const uu=pl?D.vturb_daily_utm.filter(u=>u.player_id===pl.id&&u.query_key===k&&x.inR(u.fecha)):[];
-  const gu=Object.entries(group(uu,u=>u.valor)).map(([v,a])=>({v,vi:sum(a,"vistas"),pl:sum(a,"plays"),pi:sum(a,"sobre_pitch"),cl:sum(a,"clics"),cv:sum(a,"conversiones"),usd:sum(a,"ingresos_usd")})).sort((a,b)=>b.vi-a.vi);
+  const gu=Object.entries(group(uu.filter(u=>!/^prueba/i.test(u.valor||"")),u=>u.valor)).map(([v,a])=>({v,vi:sum(a,"vistas"),pl:sum(a,"plays"),pi:sum(a,"sobre_pitch"),cl:sum(a,"clics"),cv:sum(a,"conversiones"),usd:sum(a,"ingresos_usd")})).sort((a,b)=>b.vi-a.vi);
   const ATTR0=Object.fromEntries(D.rb_purchase_attr.map(a=>[a.payment_id,a])); const fp0={}; rbPays.slice().sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))).forEach(p=>{fp0[p.sale_id]??=p;});
   const compK={}; Object.values(fp0).filter(p=>x.inR(p.fecha)).forEach(p=>{const a=ATTR0[p.id]; if(!a||a.medio_ghl!=="order_form") return; const v=a[k]; if(v) compK[v]=(compK[v]||0)+1;});
   const pvK=group(pv,w=>w[k]||""), ckK=group(ck,w=>w[k]||"");
-  $("t-rb-utm").innerHTML=`<tr><th>${esc(k)}</th><th class="num">Visitas</th><th class="num">Vistas</th><th class="num">Plays</th><th class="num">Pitch</th><th class="num">% pitch</th><th class="num">Clics</th><th class="num">Checkout</th><th class="num">Compras</th></tr>`+
-    (gu.map(r=>`<tr><td>${esc(r.v==="null"||!r.v?"(sin valor)":r.v)}</td><td class="num">${fmt(sum(pvK[r.v]||[],"visitantes"))}</td><td class="num">${fmt(r.vi)}</td><td class="num">${fmt(r.pl)}</td><td class="num">${fmt(r.pi)}</td><td class="num">${pct(r.pi,r.pl)}</td><td class="num">${fmt(r.cl)}</td><td class="num">${fmt(sum(ckK[r.v]||[],"visitantes"))}</td><td class="num">${fmt(compK[r.v]||0)}</td></tr>`).join("")||`<tr><td colspan="9" class="muted">Sin datos de origen en el periodo.</td></tr>`);
+  $("t-rb-utm").innerHTML=`<tr><th>${esc(k)}</th><th class="num" title="Cargas de la landing (registro propio, desde 16-dic)">Visitas</th><th class="num" title="Cargas del player (Vturb)">Vistas VSL</th><th class="num">Plays</th><th class="num">Pitch</th><th class="num">% pitch</th><th class="num">Clics</th><th class="num">Checkout</th><th class="num">Compras</th></tr>`+
+    (gu.map(r=>`<tr><td>${esc(r.v==="null"||!r.v?"(sin valor)":r.v)}</td><td class="num">${fmt(sum(pvK[r.v]||[],"visitas"))}</td><td class="num">${fmt(r.vi)}</td><td class="num">${fmt(r.pl)}</td><td class="num">${fmt(r.pi)}</td><td class="num">${pct(r.pi,r.pl)}</td><td class="num">${fmt(r.cl)}</td><td class="num">${fmt(sum(ckK[r.v]||[],"visitantes"))}</td><td class="num">${fmt(compK[r.v]||0)}</td></tr>`).join("")||`<tr><td colspan="9" class="muted">Sin datos de origen en el periodo.</td></tr>`);
   const cm=pl?D.vturb_custom_metrics.filter(m=>m.player_id===pl.id).sort((a,b)=>a.segundo-b.segundo):[];
   $("t-rb-cm").innerHTML=`<tr><th>Métrica</th><th class="num">Segundo</th><th class="num">Llegaron</th><th class="num">De</th><th class="num">%</th></tr>`+
     (cm.map(m=>`<tr><td>${esc(m.nombre)}</td><td class="num">${Math.floor(m.segundo/60)}:${pad(m.segundo%60)}</td><td class="num">${fmt(m.usuarios_sobre)}</td><td class="num">${fmt(m.usuarios)}</td><td class="num">${m.engagement_rate!=null?(+m.engagement_rate).toFixed(1)+"%":pct(m.usuarios_sobre,m.usuarios)}</td></tr>`).join("")||`<tr><td colspan="5" class="muted">Sin métricas personalizadas sincronizadas.</td></tr>`);
@@ -1299,15 +1300,15 @@ function renderRB(x){
   const comprasN=Object.values(firstPay).filter(p=>x.inR(p.fecha));
   const esN=(()=>{try{return new Intl.DisplayNames(["es"],{type:"region"});}catch(e){return null;}})();
   const enN=(()=>{try{return new Intl.DisplayNames(["en"],{type:"region"});}catch(e){return null;}})();
-  const isoDe=(n)=>{ if(!n) return null; if(/^[A-Z]{2}$/.test(n)) return n; for(const c of RB_ISO){ if(enN&&enN.of(c)===n) return c; } return null; };
+  const isoDe=(n)=>{ if(!n) return null; if(/^[A-Z]{2}$/.test(n)) return n; if(!Object.keys(RB_ISO_BY_NAME).length&&enN) RB_ISO_BY_NAME["The Netherlands"]="NL", RB_ISO.forEach(c=>{try{const x=enN.of(c); if(x&&x!==c&&!RB_ISO_BY_NAME[x]) RB_ISO_BY_NAME[x]=c;}catch(e){}}); return RB_ISO_BY_NAME[n]||null; };
   const nomPais=(k)=>k==="??"?"(desconocido)":(esN&&/^[A-Z]{2}$/.test(k)?esN.of(k):k);
   const gp={};
-  (pl?D.vturb_daily_country.filter(d=>d.player_id===pl.id&&x.inR(d.fecha)):[]).forEach(d=>{const k=isoDe(d.pais)||d.pais||"??"; const g=gp[k]??={vi:0,pl:0,pi:0,cl:0,co:0,usd:0}; g.vi+=+d.vistas_unicas||0; g.pl+=+d.plays_unicos||0; g.pi+=+d.sobre_pitch||0; g.cl+=+d.clics_unicos||0;});
-  comprasN.forEach(p=>{const k=ATTR[p.id]?.pais_tarjeta||"??"; const g=gp[k]??={vi:0,pl:0,pi:0,cl:0,co:0,usd:0}; g.co++; g.usd+=+p.monto_bruto||0;});
+  (pl?D.vturb_daily_country.filter(d=>d.player_id===pl.id&&x.inR(d.fecha)):[]).forEach(d=>{const k=isoDe(d.pais)||d.pais||"??"; const g=gp[k]??={vi:0,pl:0,pi:0,cl:0,co:0,usd:0}; g.vi+=+d.vistas_unicas||0; g.pl+=+d.plays_unicos||0; g.pi+=+d.sobre_pitch||0; g.cl+=+d.clics_unicos||0; g.cv=(g.cv||0)+(+d.conversiones||0);});
+  comprasN.filter(p=>ATTR[p.id]?.vtid).forEach(p=>{const k=ATTR[p.id]?.pais_tarjeta||"??"; const g=gp[k]??={vi:0,pl:0,pi:0,cl:0,co:0,usd:0}; g.co++; g.usd+=+p.monto_bruto||0;});
   const rowsP=Object.entries(gp).filter(([k,g])=>g.vi||g.co).sort((a,b)=>b[1].vi-a[1].vi||b[1].co-a[1].co);
-  $("t-rb-pais").innerHTML=`<tr><th>País</th><th class="num">Vistas</th><th class="num">Plays</th><th class="num">Pitch</th><th class="num">Clics</th><th class="num">Compras</th><th class="num">Conv.</th><th class="num">Ingresos</th></tr>`+
-    (rowsP.map(([k,g])=>`<tr><td>${esc(nomPais(k))}</td><td class="num">${fmt(g.vi)}</td><td class="num">${fmt(g.pl)}</td><td class="num">${fmt(g.pi)}</td><td class="num">${fmt(g.cl)}</td><td class="num">${fmt(g.co)}</td><td class="num">${g.vi?pct(g.co,g.vi):"—"}</td><td class="num">${usd(g.usd)}</td></tr>`).join("")||`<tr><td colspan="8" class="muted">Sin datos por país en el periodo.</td></tr>`);
-  const srcKey=(a)=>!a?"(sin sincronizar)":(a.medio_ghl!=="order_form"||!a.utm_source)?"(sin UTM en el checkout)":`${a.utm_source} / ${a.utm_medium||"—"}`;
+  $("t-rb-pais").innerHTML=`<tr><th>País</th><th class="num">Vistas</th><th class="num">Plays</th><th class="num">Pitch</th><th class="num">Clics</th><th class="num" title="Conversiones que Vturb atribuye al país de la IP de quien vio el video">Conv. Vturb (IP)</th><th class="num" title="Compras desde el VSL según el país de la tarjeta (Stripe)">Compras (tarjeta)</th><th class="num">Ingresos</th></tr>`+
+    (rowsP.map(([k,g])=>`<tr><td>${esc(nomPais(k))}</td><td class="num">${fmt(g.vi)}</td><td class="num">${fmt(g.pl)}</td><td class="num">${fmt(g.pi)}</td><td class="num">${fmt(g.cl)}</td><td class="num">${fmt(g.cv||0)}</td><td class="num">${fmt(g.co)}</td><td class="num">${usd(g.usd)}</td></tr>`).join("")||`<tr><td colspan="8" class="muted">Sin datos por país en el periodo.</td></tr>`);
+  const srcKey=(a)=>!a?"(sin sincronizar)":(a.medio_ghl!=="order_form"||!a.utm_source)?(a.vtid?"(sin UTM en el checkout)":"(sin VSL · antes del 16-dic o link directo)"):`${a.utm_source} / ${a.utm_medium||"—"}`;
   const gs={};
   comprasN.forEach(p=>{const a=ATTR[p.id]; const k=srcKey(a)+"||"+(a&&a.medio_ghl==="order_form"?(a.utm_campaign||"—")+"||"+(a.utm_content||"—"):"—||—"); const g=gs[k]??={n:0,usd:0,paises:new Set()}; g.n++; g.usd+=+p.monto_bruto||0; if(a?.pais_tarjeta) g.paises.add(a.pais_tarjeta);});
   $("t-rb-src").innerHTML=`<tr><th>Fuente / medio</th><th>Campaña</th><th>Contenido</th><th class="num">Compras</th><th class="num">Ingresos</th><th>Países</th></tr>`+
