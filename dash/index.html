@@ -330,6 +330,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
       <div class="card"><h3>Cobrado por mes</h3><div class="sub">Bruto (USD) según fecha del pago</div><div class="chart"><canvas id="ch-month"></canvas></div></div>
       <div class="card"><h3>Próximos cobros</h3><div class="sub">Cuotas pendientes por fecha de vencimiento</div><div class="tw" style="max-height:300px"><table id="t-next"></table></div></div>
     </div>
+    <div class="card" id="c-moros" style="margin-top:14px"><h3>Morosos</h3><div class="sub">Clientes marcados como morosos: su deuda no cuenta en "Por cobrar" ni en "Próximos cobros". Si vuelven a pagar, la venta regresa a activa sola.</div><div class="tw"><table id="t-moros"></table></div></div>
     <div class="card" style="margin-top:14px"><h3>Ventas y saldo por cliente</h3><div class="sub">Clic en una fila para ver el journey completo</div><div class="tw"><table id="t-cart"></table></div></div>
     <div class="grid c2" style="margin-top:14px">
       <div class="card adm"><h3>Reparto del cash del periodo</h3><div class="sub">Cascada según reglas configuradas (tabla payout_rules)</div><div id="payout"></div></div>
@@ -544,10 +545,13 @@ function index(){
     s._b1=sum(ps,"_b1"); s._fu1=sum(ps,"_fu1"); s._c1=sum(ps,"_c1");
     s._bruto=sum(ps,"monto_bruto"); s._neto=ps.reduce((a,p)=>a+(+p.monto_bruto-+p.fee),0);
     s._sub = s.modalidad==="suscripcion";
-    s._saldo = s._sub||["cancelada","reembolsada"].includes(s.estado) ? 0 : Math.max(+s.valor_total-s._bruto,0);
+    s._saldo = s._sub||["cancelada","reembolsada","morosa"].includes(s.estado) ? 0 : Math.max(+s.valor_total-s._bruto,0);
+    // morosa: la venta cuenta, pero su deuda sale de "por cobrar" y va a la lista de morosos
+    s._deuda = s.estado==="morosa" ? Math.max(+s.valor_total-s._bruto,0) : 0;
     const plan=(instBySale[s.id]||[]).sort((a,b)=>a.n-b.n); let acc=0; s._next=null;
     for(const i of plan){ acc+=+i.monto; if(acc>s._bruto+0.009){ s._next={vence:i.vence,monto:Math.min(+i.monto,acc-s._bruto)}; break; } }
-    s._estado = s._sub ? "suscripcion" : ["cancelada","reembolsada"].includes(s.estado) ? s.estado : s._saldo<=0.009 ? "pagado"
+    if(["cancelada","reembolsada","morosa"].includes(s.estado)) s._next=null;   // sin cuotas por cobrar
+    s._estado = s._sub ? "suscripcion" : ["cancelada","reembolsada","morosa"].includes(s.estado) ? s.estado : s._saldo<=0.009 ? "pagado"
               : (s._next?.vence && s._next.vence < today()) ? "vencido" : "pendiente";
   });
 }
@@ -581,7 +585,7 @@ const metOf=p=>{const v=String(p?.metodo||"").toLowerCase(); if(v==="reembolso")
 const ORIGEN={stripe:"Stripe (automático)",ghl:"Form de la closer",manual:"Registro manual",backfill:"Histórico"};
 const metPill=p=>{const k=metOf(p); return `<span class="pill"><i style="background:${k==="stripe"?"#8b7cff":k==="tarjeta_sin_stripe"?"var(--crit)":k==="zelle"?"var(--s2)":"var(--s3)"}"></i>${METODO[k]}</span>`;};
 const ENTRY=new Set(["diag_iniciado","registro_webinar","form_evaluacion","cita_agendada"]);
-const STATUS={pagado:["var(--good)","Pagado"],pendiente:["var(--warn)","Pendiente"],vencido:["var(--crit)","Vencido"],suscripcion:["var(--s1)","Suscripción"],cancelada:["var(--muted)","Cancelada"],reembolsada:["var(--muted)","Reembolsada"]};
+const STATUS={pagado:["var(--good)","Pagado"],pendiente:["var(--warn)","Pendiente"],vencido:["var(--crit)","Vencido"],suscripcion:["var(--s1)","Suscripción"],cancelada:["var(--muted)","Cancelada"],reembolsada:["var(--muted)","Reembolsada"],morosa:["var(--crit)","Morosa"]};
 const pill=(st)=>{const [c,l]=STATUS[st]||["var(--muted)",st]; return `<span class="pill"><i style="background:${c}"></i>${l}</span>`;};
 
 // =====================================================================
@@ -850,6 +854,7 @@ function renderCash(x,m){
     kpi("Contratado (cartera)",usd(contr),`${cart.length} ventas high-ticket`),
     kpi("Cobrado",usd(cob),`${pct(cob,contr)} de lo contratado`),
     kpi("Por cobrar",usd(saldo),`${cart.filter(s=>s._saldo>0).length} clientes con saldo`),
+    ...(cart.some(s=>s.estado==="morosa")?[kpi("Morosos",usd(sum(cart.filter(s=>s.estado==="morosa"),"_deuda")),`${cart.filter(s=>s.estado==="morosa").length} cliente(s) · fuera de por cobrar`)]:[]),
     kpi("Vencido",usd(venc),venc?"requiere gestión hoy":"nada vencido"),
     kpi("Vence en 30 días",usd(in30),"cuotas con fecha"),
     kpi("Saldo sin fecha",usd(sinFecha),sinFecha?"definir fecha de cuota":"todo programado"),
@@ -872,6 +877,11 @@ function renderCash(x,m){
   const mk=Object.keys(bm).sort();
   barChart("ch-month",{labels:mk.map(k=>new Date(k+"-15").toLocaleDateString("es-PE",{month:"short",year:"numeric"})),data:mk.map(k=>bm[k])},"Cobrado","var(--s1)",true);
   // próximos cobros
+  const mor=cart.filter(s=>s.estado==="morosa");
+  $("c-moros").classList.toggle("hidden",!mor.length);
+  $("t-moros").innerHTML=`<tr><th>Cliente</th><th>Producto</th><th>Closer</th><th>Venta</th><th class="num">Valor</th><th class="num">Cobrado</th><th class="num">Deuda</th><th>Último pago</th><th>Morosa desde</th><th>Nota</th></tr>`+
+    mor.map(s=>{const lp=(paysBySale[s.id]||[]).filter(p=>p.estado==="pagado"&&+p.monto_bruto>0).map(p=>p.fecha).sort().pop(); const nota=String(s.notas||"").split(" · ").filter(t=>/moros/i.test(t)).pop()||"";
+      return `<tr class="click" onclick="journey('${s.contact_id}')"><td>${esc(C[s.contact_id]?.nombre)}</td><td>${esc(PR[s.product_id]?.nombre)}</td><td>${esc(CL[s.closer_id]?.nombre||"—")}</td><td>${fdate(s.fecha_venta)}</td><td class="num">${usd(s.valor_total)}</td><td class="num">${usd(s._bruto)}</td><td class="num" style="color:var(--crit)"><b>${usd(s._deuda)}</b></td><td>${lp?fdate(lp):"—"}</td><td>${s.morosa_desde?fdate(s.morosa_desde):"—"}</td><td class="muted" style="font-size:.75rem">${esc(nota)}</td></tr>`;}).join("");
   const nx=cart.filter(s=>s._saldo>0).sort((a,b)=>(a._next?.vence||"9999").localeCompare(b._next?.vence||"9999"));
   $("t-next").innerHTML=`<tr><th>Vence</th><th>Cliente</th><th class="num">Cuota</th><th class="num">Saldo total</th><th>Estado</th></tr>`+
     (nx.map(s=>`<tr class="click" onclick="journey('${s.contact_id}')"><td>${s._next?.vence?fdate(s._next.vence):'<span class="muted">sin fecha</span>'}</td><td>${esc(C[s.contact_id]?.nombre)}</td><td class="num">${usd(s._next?.monto??s._saldo)}</td><td class="num">${usd(s._saldo)}</td><td>${pill(s._estado)}</td></tr>`).join("")||`<tr><td colspan="5" class="muted">Sin saldos pendientes.</td></tr>`);
