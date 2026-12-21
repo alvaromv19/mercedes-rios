@@ -543,6 +543,20 @@
     .btn,.ghost,.toast,#despues,.bar{transition:none;animation:none}
     .btn:hover{transform:none}
   }
+
+  /* Prueba social, garantía visible y comparación */
+  .garantia-inline{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px auto 0;max-width:520px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14.5px;line-height:1.4;color:var(--body-text);text-align:left}
+  .garantia-inline .sello{flex:none;width:46px;height:46px;border-radius:50%;border:2px solid var(--neon);color:var(--neon);font-weight:800;font-size:11px;line-height:1.05;display:flex;align-items:center;justify-content:center;text-align:center}
+  .garantia-inline b{color:var(--ivory)}
+  .price .compara{margin:10px 0 4px;font-size:14.5px;line-height:1.45;color:var(--body-text)}
+  .price .compara b{color:var(--ivory)}
+  .testis{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;align-items:start;margin-top:18px}
+  .testi{margin:0;min-width:0}
+  .testi img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line);background:var(--bg-2);cursor:zoom-in}
+  .testi figcaption{margin-top:8px;font-size:13.5px;line-height:1.4;color:var(--mute)}
+  .testi figcaption b{color:var(--ivory);font-weight:700}
+  .visor{position:fixed;inset:0;z-index:100;background:rgba(5,4,3,.92);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+  .visor img{max-width:100%;max-height:100%;border-radius:10px}
 </style>
 </head>
 <body>
@@ -576,10 +590,32 @@
   <div class="w cta-hero">
     <a class="btn" data-checkout href="#">Quiero entrar a Ruta Black por $47 al mes</a>
     <p class="meta" data-left-line>Quedan <b data-left>20</b> de 20 lugares a $47 · Garantía de 7 días · Cancelas cuando quieras</p>
+    <p class="garantia-inline"><span class="sello">7<br>DÍAS</span><span><b>Garantía total de 7 días.</b> Si sientes que no es para ti, te devolvemos tus $47 completos. Sin preguntas.</span></p>
     <div class="help">
       <a class="ghost" data-support href="https://wa.link/j2s0t6" target="_blank" rel="noopener">¿Tienes alguna duda antes de entrar? Escríbenos por WhatsApp</a>
     </div>
   </div>
+
+  <!-- Prueba social -->
+  <section id="testimonios">
+    <div class="w">
+      <div style="text-align:center">
+        <span class="eyebrow">Alumnos de Mercedes</span>
+        <h2 style="margin-top:8px">Ellos ya dieron <em>el primer paso</em></h2>
+        <p class="note" style="margin-top:8px">Mensajes reales de personas que trabajan con Mercedes. Toca la imagen para verla en grande.</p>
+      </div>
+      <div class="testis">
+        <figure class="testi">
+          <img src="img/testimonios/linda.jpg" alt="Captura de la aprobación de Linda: línea de crédito de $20,000 y el mensaje Primeros $20K aprobados" width="568" height="693" loading="lazy">
+          <figcaption><b>Linda</b> · $20,000 aprobados</figcaption>
+        </figure>
+        <figure class="testi">
+          <img src="img/testimonios/karina.jpg" alt="Captura de Karina: $20K a cero interés más $200 de bono" width="720" height="930" loading="lazy">
+          <figcaption><b>Karina</b> · $20K a cero interés + $200 de bono</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
 
   <!-- Plan de pago y garantía (protagonista tras el video) -->
   <section id="precio">
@@ -593,6 +629,7 @@
         <p class="old" data-old>$99 USD / mes</p>
         <p class="amt"><span data-amt>$47</span> <small>USD / mes</small></p>
         <p class="daily" data-daily>Menos de $2 al día</p>
+        <p class="compara">El proceso completo uno a uno con Mercedes, Ruta 90, cuesta <b>$2,500</b>. Aquí empiezas por <b>$47 al mes</b>.</p>
         <p class="cond" data-cond><b>Solo para las primeras 20 personas.</b> Si entras hoy, ese precio se queda contigo mientras sigas adentro. Quedan <b data-left>20</b> lugares.</p>
         <ul class="mini-list">
           <li>Clase en vivo cada jueves (7 PM COL) con Mercedes y expertos invitados</li>
@@ -964,6 +1001,20 @@ var CONFIG = {
   /* Respaldo: si el reproductor no da señales en 20 segundos (no cargó), mostramos la oferta para no dejar la página sin botón */
   setTimeout(function(){ if (!listo && !revelado) revelar(); }, 20000);
 })();
+</script>
+<script>
+document.querySelectorAll('.testi img').forEach(function(im){
+  im.addEventListener('click', function(){
+    var v = document.createElement('div'); v.className = 'visor';
+    var g = document.createElement('img'); g.src = im.src; g.alt = im.alt;
+    v.appendChild(g);
+    function cerrar(){ v.remove(); document.removeEventListener('keydown', esc); }
+    function esc(e){ if (e.key === 'Escape') cerrar(); }
+    v.addEventListener('click', cerrar);
+    document.addEventListener('keydown', esc);
+    document.body.appendChild(v);
+  });
+});
 </script>
 </body>
 </html>
