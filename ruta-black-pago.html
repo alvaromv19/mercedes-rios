@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Último paso · Ruta Black</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#080706">
+<!--
+  Paso de datos antes del pago de Ruta Black.
+  El botón de Vturb (debajo del VSL) apunta aquí en vez de al checkout. Vturb le pega a este link el vtid y los UTMs;
+  esta página los reenvía TODOS al checkout de GHL, así Vturb sigue contando el clic y la venta igual que antes.
+  Al enviar: 1) crea/actualiza el contacto en GHL (workflow "RB · Datos antes del pago (popup)", etiqueta rb-clic-pago),
+  2) registra el evento sin datos personales en Supabase, 3) Píxel: Lead, 4) abre el checkout con nombre, correo y WhatsApp ya puestos.
+-->
+<style>
+  :root{
+    --bg:#080706; --neon:#F2C94C; --deep:#9A7424; --ivory:#F7F1E4;
+    --mute:rgba(247,241,228,.62); --line:rgba(242,201,76,.22);
+    --font:'DM Sans','Segoe UI',Inter,system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--font); color:var(--ivory); background:var(--bg);
+    min-height:100%; display:flex; align-items:center; justify-content:center;
+    padding:22px 16px calc(22px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(70% 45% at 50% 0%, rgba(242,201,76,.13), transparent 70%),
+      radial-gradient(60% 40% at 50% 100%, rgba(154,116,36,.14), transparent 70%),
+      var(--bg);
+  }
+  .modal{
+    position:relative; width:100%; max-width:440px;
+    background:linear-gradient(180deg, rgba(28,22,12,.96), rgba(12,10,7,.98));
+    border:2px solid var(--neon); border-radius:22px;
+    padding:34px 24px 22px;
+    box-shadow:0 0 0 1px rgba(242,201,76,.25), 0 0 38px rgba(242,201,76,.28), 0 24px 60px rgba(0,0,0,.6);
+    animation:entra .28s ease-out both;
+  }
+  @keyframes entra{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+  .cerrar{
+    position:absolute; top:12px; right:12px; width:34px; height:34px; border-radius:50%;
+    border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--mute);
+    font-size:20px; line-height:1; cursor:pointer;
+  }
+  .t1{text-align:center; font-weight:800; letter-spacing:.06em; font-size:20px; text-transform:uppercase}
+  .t2{text-align:center; font-weight:800; font-size:56px; line-height:1; color:var(--neon);
+      letter-spacing:.02em; text-transform:uppercase; text-shadow:0 0 24px rgba(242,201,76,.35); margin:2px 0 12px}
+  .sub{text-align:center; font-size:15.5px; line-height:1.45; color:var(--ivory); margin-bottom:20px}
+  .sub b{color:var(--neon)}
+  label{display:block; font-size:13px; font-weight:700; color:var(--mute); margin:0 0 6px 4px}
+  .campo{margin-bottom:12px}
+  input, select{
+    width:100%; font:inherit; font-size:16px; color:#14110b; background:#F7F1E4;
+    border:2px solid transparent; border-radius:14px; padding:14px 16px; outline:none;
+  }
+  input:focus, select:focus{border-color:var(--neon)}
+  input.mal{border-color:#e05252}
+  .tel{display:flex; gap:8px}
+  .tel select{width:auto; flex:0 0 auto; padding:14px 8px; background:#1d1810; color:var(--ivory); border-color:var(--line)}
+  .err{color:#ff8a8a; font-size:13px; margin:-4px 0 10px 4px; min-height:0}
+  .btn{
+    width:100%; margin-top:8px; border:0; border-radius:14px; cursor:pointer;
+    background:linear-gradient(180deg,#F7D46A,#E2B23A); color:#1a1405;
+    font:inherit; font-weight:800; font-size:15.5px; letter-spacing:.02em; text-transform:uppercase;
+    padding:17px 14px; box-shadow:0 8px 24px rgba(242,201,76,.32);
+    display:flex; align-items:center; justify-content:center; gap:10px;
+  }
+  .btn[disabled]{opacity:.7; cursor:wait}
+  .btn svg{width:18px; height:18px; flex:0 0 auto}
+  .nota{text-align:center; font-size:12.5px; color:var(--mute); margin-top:12px; line-height:1.45}
+  .garantia{display:flex; align-items:center; justify-content:center; gap:8px; margin-top:10px; font-size:12.5px; color:var(--mute)}
+  .garantia b{color:var(--ivory)}
+  @media (max-width:380px){ .t2{font-size:46px} .modal{padding:30px 18px 18px} }
+</style>
+</head>
+<body>
+
+<main class="modal" role="dialog" aria-labelledby="titulo">
+  <button class="cerrar" type="button" aria-label="Cerrar" id="cerrar">×</button>
+  <p class="t1" id="titulo">Último</p>
+  <p class="t2">Paso</p>
+  <p class="sub">Para entrar a <b>Ruta Black</b> por <b>$47 al mes</b></p>
+
+  <form id="f" novalidate>
+    <div class="campo">
+      <label for="nombre">Nombre y apellido</label>
+      <input id="nombre" name="nombre" autocomplete="name" placeholder="Tu nombre y apellido" required>
+    </div>
+    <div class="campo">
+      <label for="email">Correo</label>
+      <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="tu@correo.com" required>
+    </div>
+    <div class="campo">
+      <label for="tel">WhatsApp</label>
+      <div class="tel">
+        <select id="pais" aria-label="Código de país"></select>
+        <input id="tel" name="tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="Tu número" required>
+      </div>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+    <button class="btn" type="submit" id="btn">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V11a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5Zm-3 8V6a3 3 0 1 1 6 0v3H9Z"/></svg>
+      <span>Continuar al pago seguro</span>
+    </button>
+  </form>
+  <p class="nota">Tus datos quedan listos en la página de pago.</p>
+  <p class="garantia">🛡️ <span><b>Garantía de 7 días.</b> Cancelas cuando quieras.</span></p>
+</main>
+
+<script>
+(function(){
+  var C = {
+    CHECKOUT: 'https://app.lifeofnena.com/ruta-black-checkout',
+    GHL_WEBHOOK: 'https://services.leadconnectorhq.com/hooks/cX1DErTUIk1O4YRymZcS/webhook-trigger/4cc7fa73-1f81-4e83-833c-427daab925b4',
+    SB_URL: 'https://qmlablexhzpdfhzbjmmp.supabase.co/rest/v1/web_events',
+    SB_KEY: 'sb_publishable_PWZlDzdtYTPDC4Td-eXKpA_OLYwtuhO',
+    PIXEL: '1154419420764931',
+    VSL: '/ruta-black'
+  };
+
+  var q = new URLSearchParams(location.search);
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* Si llega sin UTMs (no debería: Vturb los pasa), usamos los que guardó la página del VSL */
+  try {
+    if (!q.get('utm_source')) {
+      var g = JSON.parse(localStorage.getItem('rb_attr') || 'null');
+      if (g && g.p) Object.keys(g.p).forEach(function(k){ if (!q.get(k)) q.set(k, g.p[k]); });
+    }
+    if (!q.get('rbv') && localStorage.getItem('rb_vid')) q.set('rbv', localStorage.getItem('rb_vid'));
+  } catch(e) {}
+
+  /* Países: el de la zona horaria va primero seleccionado */
+  var PAISES = [
+    ['US','+1','🇺🇸'],['CO','+57','🇨🇴'],['MX','+52','🇲🇽'],['VE','+58','🇻🇪'],['EC','+593','🇪🇨'],['PE','+51','🇵🇪'],
+    ['DO','+1','🇩🇴'],['PR','+1','🇵🇷'],['AR','+54','🇦🇷'],['CL','+56','🇨🇱'],['ES','+34','🇪🇸'],['CA','+1','🇨🇦'],
+    ['GT','+502','🇬🇹'],['HN','+504','🇭🇳'],['SV','+503','🇸🇻'],['NI','+505','🇳🇮'],['CR','+506','🇨🇷'],['PA','+507','🇵🇦'],
+    ['CU','+53','🇨🇺'],['BO','+591','🇧🇴'],['PY','+595','🇵🇾'],['UY','+598','🇺🇾'],['BR','+55','🇧🇷'],['IT','+39','🇮🇹']
+  ];
+  var TZ = {
+    'America/Bogota':'CO','America/Mexico_City':'MX','America/Monterrey':'MX','America/Tijuana':'MX','America/Cancun':'MX','America/Merida':'MX','America/Chihuahua':'MX','America/Hermosillo':'MX','America/Mazatlan':'MX',
+    'America/Caracas':'VE','America/Guayaquil':'EC','America/Lima':'PE','America/Santo_Domingo':'DO','America/Puerto_Rico':'PR',
+    'America/Argentina/Buenos_Aires':'AR','America/Buenos_Aires':'AR','America/Santiago':'CL','Europe/Madrid':'ES','Atlantic/Canary':'ES',
+    'America/Toronto':'CA','America/Vancouver':'CA','America/Guatemala':'GT','America/Tegucigalpa':'HN','America/El_Salvador':'SV',
+    'America/Managua':'NI','America/Costa_Rica':'CR','America/Panama':'PA','America/Havana':'CU','America/La_Paz':'BO',
+    'America/Asuncion':'PY','America/Montevideo':'UY','America/Sao_Paulo':'BR','Europe/Rome':'IT'
+  };
+  var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e) {}
+  var paisInicial = TZ[tz] || 'US';
+  var sel = $('pais');
+  PAISES.forEach(function(p){
+    var o = document.createElement('option');
+    o.value = p[0]; o.textContent = p[2] + ' ' + p[1]; o.dataset.code = p[1];
+    if (p[0] === paisInicial) o.selected = true;
+    sel.appendChild(o);
+  });
+
+  /* Si ya lo llenó antes en este celular, se lo dejamos puesto */
+  try {
+    var prev = JSON.parse(localStorage.getItem('rb_datos') || 'null');
+    if (prev) {
+      if (prev.nombre) $('nombre').value = prev.nombre;
+      if (prev.email) $('email').value = prev.email;
+      if (prev.tel) $('tel').value = prev.tel;
+      if (prev.pais) sel.value = prev.pais;
+    }
+  } catch(e) {}
+
+  /* Píxel (mismo de la página del VSL) */
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', C.PIXEL); fbq('track', 'PageView');
+
+  /* Evento sin datos personales (para medir clic → datos → pago) */
+  function evento(nombre){
+    try {
+      var sid = sessionStorage.getItem('rb_sid') || (Math.random().toString(36).slice(2,10) + Date.now().toString(36));
+      sessionStorage.setItem('rb_sid', sid);
+      var gq = function(k){ var v = q.get(k); return v ? v.slice(0,160) : null; };
+      fetch(C.SB_URL, { method:'POST', keepalive:true,
+        headers:{ apikey:C.SB_KEY, Authorization:'Bearer ' + C.SB_KEY, 'Content-Type':'application/json', Prefer:'return=minimal' },
+        body: JSON.stringify({ evento:nombre, pagina:'ruta-black-pago', vid:q.get('rbv') || null, sid:sid,
+          utm_source:gq('utm_source'), utm_medium:gq('utm_medium'), utm_campaign:gq('utm_campaign'), utm_content:gq('utm_content'), utm_term:gq('utm_term'),
+          tiene_fbclid:!!q.get('fbclid'), referrer:null, tz:tz.slice(0,64), idioma:(navigator.language||'').slice(0,20),
+          movil:/Mobi|Android|iPhone/i.test(navigator.userAgent) }) }).catch(function(){});
+    } catch(e) {}
+  }
+  evento('popup_pago_visto');
+
+  /* Cerrar: vuelve al video */
+  $('cerrar').addEventListener('click', function(){
+    if (window.opener && !window.opener.closed) { try { window.close(); } catch(e) {} }
+    if (history.length > 1 && /lifeofnena\.com/.test(document.referrer)) { history.back(); return; }
+    location.href = C.VSL + location.search;
+  });
+
+  function marcar(id, mal){ $(id).classList.toggle('mal', !!mal); }
+
+  $('f').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var nombre = $('nombre').value.trim().replace(/\s+/g,' ');
+    var email = $('email').value.trim().toLowerCase();
+    var opt = sel.options[sel.selectedIndex];
+    var code = opt.dataset.code;
+    var digitos = $('tel').value.replace(/\D/g,'');
+    if (digitos.indexOf(code.slice(1)) === 0 && digitos.length > 10) digitos = digitos.slice(code.length - 1); // escribió el código otra vez
+    if (code !== '+1' && code !== '+39') digitos = digitos.replace(/^0+/, ''); // el 0 de marcación local no va con el código de país
+    var okNombre = nombre.length >= 2;
+    var okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+    var okTel = digitos.length >= 7 && digitos.length <= 13;
+    marcar('nombre', !okNombre); marcar('email', !okEmail); marcar('tel', !okTel);
+    if (!okNombre || !okEmail || !okTel) {
+      $('err').textContent = !okNombre ? 'Escribe tu nombre.' : !okEmail ? 'Revisa tu correo.' : 'Revisa tu número de WhatsApp.';
+      return;
+    }
+    $('err').textContent = '';
+    var btn = $('btn'); btn.disabled = true; btn.querySelector('span').textContent = 'Abriendo el pago…';
+
+    var partes = nombre.split(' ');
+    var first = partes.shift(), last = partes.join(' ');
+    var phone = code + digitos;
+    try { localStorage.setItem('rb_datos', JSON.stringify({nombre:nombre, email:email, tel:$('tel').value, pais:sel.value})); } catch(e) {}
+
+    var datos = {
+      first_name:first, last_name:last, full_name:nombre, email:email, phone:phone, pais:sel.value,
+      utm_source:q.get('utm_source') || '', utm_medium:q.get('utm_medium') || '', utm_campaign:q.get('utm_campaign') || '',
+      utm_content:q.get('utm_content') || '', vtid:q.get('vtid') || '', rbv:q.get('rbv') || '',
+      origen:'popup-pago-ruta-black', fecha:new Date().toISOString()
+    };
+
+    var enviado = fetch(C.GHL_WEBHOOK, { method:'POST', keepalive:true, headers:{'Content-Type':'application/json'}, body:JSON.stringify(datos) }).catch(function(){});
+    evento('popup_pago_enviado');
+    try { fbq('track', 'Lead', {content_name:'Ruta Black · datos antes del pago', value:47, currency:'USD'}); } catch(e) {}
+
+    /* Checkout: todos los parámetros que trajo (vtid, UTMs, rbv…) + los datos para que el formulario ya esté lleno */
+    var out = new URLSearchParams(q.toString());
+    out.set('first_name', first); if (last) out.set('last_name', last);
+    out.set('full_name', nombre); out.set('name', nombre);
+    out.set('email', email); out.set('phone', phone);
+    var destino = C.CHECKOUT + '?' + out.toString();
+
+    var ido = false;
+    function ir(){ if (ido) return; ido = true; location.href = destino; }
+    Promise.race([enviado, new Promise(function(r){ setTimeout(r, 1200); })]).then(ir);
+    setTimeout(ir, 1800);
+  });
+})();
+</script>
+</body>
+</html>
