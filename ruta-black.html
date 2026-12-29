@@ -561,7 +561,7 @@
   .duda-box{display:none;max-width:560px;margin:18px auto 0;padding:18px 16px 16px;border-radius:20px;text-align:center;
     background:linear-gradient(180deg,rgba(28,22,12,.92),rgba(12,10,7,.96));border:2px solid var(--neon);
     box-shadow:0 0 0 1px rgba(242,201,76,.2),0 0 28px rgba(242,201,76,.22)}
-  body.is-revealed .duda-box{display:block}
+  body.joan-on .duda-box{display:block}
   .duda-box p{font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:16px;margin:0 0 12px;color:var(--ivory)}
   .duda-box p em{font-style:normal;color:var(--neon)}
   .duda-box a{display:flex;align-items:center;justify-content:center;gap:10px;background:#25D366;color:#fff;text-decoration:none;
@@ -1034,6 +1034,23 @@ document.querySelectorAll('.testi img').forEach(function(im){
 });
 </script>
 <script>
+/* "Habla con Joan" aparece en el mismo momento que el botón de compra de Vturb (9:45 de reproducción real),
+   también para quien vuelve a la página: no basta con haber visto la oferta antes. */
+(function(){
+  var SEG = 585, on = function(){ document.body.classList.add('joan-on'); };
+  var q = new URLSearchParams(location.search), habla = false;
+  if (q.get('ver') === 'todo') on();
+  window.addEventListener('message', function(ev){
+    var d = ev.data;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch(e){ return; } }
+    if (!d || typeof d !== 'object' || String(d.mime || '').indexOf('smartplayer') !== 0) return;
+    habla = true;
+    var t = d.payload && typeof d.payload.time === 'number' ? d.payload.time : NaN;
+    if ((d.type === 'videoTimeUpdate' && t >= SEG) || d.type === 'videoEnded' || d.type === 'ended') on();
+  });
+  /* Si el reproductor no carga, que al menos quede la forma de escribir */
+  setTimeout(function(){ if (!habla) on(); }, 20000);
+})();
 /* Clic en "Habla con Joan": evento Contact en el píxel y registro sin datos personales */
 (function(){
   var a = document.querySelector('[data-joan]'); if (!a) return;
