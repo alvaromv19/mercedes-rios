@@ -8,7 +8,8 @@
 <meta name="theme-color" content="#060807">
 <!--
   Paso de datos antes del pago de Ruta Black (v2, 29-dic-2026).
-  El botón de Vturb (debajo del VSL) abre esta página en otra pestaña y le pega el vtid y los UTMs; se reenvían TODOS al checkout
+  La landing la muestra como popup encima del video (iframe ?embed=1) al tocar el botón de Vturb; abierta directo funciona como página.
+  Vturb le pega al link el vtid y los UTMs; se reenvían TODOS al checkout
   de GHL, así Vturb cuenta el clic y la venta igual que antes.
   Al enviar: 1) crea/actualiza el contacto en GHL (workflow "RB · Datos antes del pago (popup)", etiqueta rb-clic-pago),
   2) registra el evento sin datos personales en Supabase, 3) Píxel: Lead, 4) abre el checkout con los datos ya puestos.
@@ -84,7 +85,12 @@
   .nota b{color:var(--txt)}
   /* Checkout precargado: dentro de la pantalla (si no, el navegador lo frena), invisible y sin recibir toques ni foco */
   #precarga{position:fixed; inset:0; width:100%; height:100%; border:0; opacity:0; pointer-events:none; z-index:0}
-  @media (max-width:380px){ .modal{padding:24px 18px 18px} h1{font-size:23px} }
+  /* Dentro de la landing (?embed=1): el video se ve detrás, oscurecido */
+  html.embed, html.embed body{background:transparent}
+  html.embed body{background:rgba(3,5,4,.84)}
+  html.embed .modal{animation:none}
+  html.embed.abierto .modal{animation:entra .28s ease-out both}
+  @media (max-width:380px){ .modal{padding:24px 18px 18px} h1{font-size:23px} .btn{font-size:14.5px} }
   @media (prefers-reduced-motion:reduce){ .modal{animation:none} }
 </style>
 </head>
@@ -133,6 +139,10 @@
   };
 
   var q = new URLSearchParams(location.search);
+  /* EMBED: la landing lo tiene cargado y oculto; al tocar el botón de Vturb llama a rbAbrir(parámetros) */
+  var EMBED = q.get('embed') === '1' && window.parent !== window;
+  q.delete('embed');
+  if (EMBED) document.documentElement.classList.add('embed');
   var $ = function(id){ return document.getElementById(id); };
 
   /* Si llega sin UTMs (no debería: Vturb los pasa), usamos los que guardó la página del VSL */
@@ -188,7 +198,7 @@
   /* Píxel (mismo de la página del VSL) */
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
   /* Las visitas de prueba (utm_source=prueba) no van al píxel */
-  if (q.get('utm_source') !== 'prueba') { fbq('init', C.PIXEL); fbq('track', 'PageView'); }
+  if (q.get('utm_source') !== 'prueba') { fbq('init', C.PIXEL); if (!EMBED) fbq('track', 'PageView'); }
 
   /* Evento sin datos personales (para medir clic → datos → pago) */
   function evento(nombre){
@@ -204,7 +214,7 @@
           movil:/Mobi|Android|iPhone/i.test(navigator.userAgent) }) }).catch(function(){});
     } catch(e) {}
   }
-  evento('popup_pago_visto');
+  if (!EMBED) evento('popup_pago_visto');
 
   /* Precarga del checkout de GHL mientras la persona escribe: deja en caché GHL, Turnstile y Stripe.
      Va con precarga=1 y utm_source=prueba, así el dashboard no la cuenta como visita. */
@@ -216,11 +226,23 @@
     f.src = C.CHECKOUT + '?precarga=1&utm_source=prueba&utm_medium=precarga';
     document.body.appendChild(f);
   }
-  if (document.readyState === 'complete') setTimeout(precargar, 150);
+  if (EMBED) {
+    /* La precarga del checkout empieza al abrir el popup */
+    window.rbAbrir = function(params){
+      new URLSearchParams(params || '').forEach(function(v, k){ q.set(k, v); });
+      document.documentElement.classList.add('abierto');
+      evento('popup_pago_visto');
+      setTimeout(precargar, 50);
+    };
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') parent.rbCerrarPopup(); });
+    document.addEventListener('mousedown', function(e){ if (e.target === document.body || e.target === document.documentElement) parent.rbCerrarPopup(); });
+  }
+  else if (document.readyState === 'complete') setTimeout(precargar, 150);
   else window.addEventListener('load', function(){ setTimeout(precargar, 150); });
 
   /* Cerrar: vuelve al video */
   $('cerrar').addEventListener('click', function(){
+    if (EMBED) { document.documentElement.classList.remove('abierto'); parent.rbCerrarPopup(); return; }
     /* Vturb abre esta página en otra pestaña: se cierra y el video sigue donde iba. Si el navegador no deja, se va al VSL. */
     try { window.close(); } catch(e) {}
     setTimeout(function(){
@@ -290,7 +312,7 @@
     var destino = C.CHECKOUT + '?' + out.toString();
 
     var ido = false;
-    function ir(){ if (ido) return; ido = true; location.href = destino; }
+    function ir(){ if (ido) return; ido = true; (EMBED ? window.top : window).location.href = destino; }
     Promise.race([enviado, new Promise(function(r){ setTimeout(r, 1200); })]).then(ir);
     setTimeout(ir, 1800);
   });
