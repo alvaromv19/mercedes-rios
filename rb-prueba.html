@@ -73,26 +73,21 @@
 </script>
 
 <!-- Botón de pago de Vturb → popup encima del video. Va ANTES del player.
-     Vturb cuenta el clic, arma el link con vtid + UTMs y lo abre; aquí se toma ese link y, en vez de otra pestaña, se abre el popup. -->
+     El botón es un enlace normal que Vturb ya trae con vtid + UTMs. Vturb cuenta el clic como siempre; aquí solo se evita
+     la pestaña nueva y se abre el popup con ese mismo link. Si algo falla, el enlace sigue funcionando como antes. -->
 <script>
-(function(){
-  var abrir = window.open;
-  window.__rbdiag = [];
-  window.open = function(u, t, f){
-    var url = String(u || '');
-    window.__rbdiag.push('open ' + url.split('?')[0]);
-    if (url.indexOf('/ruta-black-pago') > -1 && window.rbAbrirPopup) {
-      window.rbAbrirPopup(url);
-      return { closed:false, opener:null, focus:function(){}, blur:function(){}, close:function(){}, location:{ href:url } };
+document.addEventListener('click', function(e){
+  if (!window.rbAbrirPopup || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  var p = e.composedPath ? e.composedPath() : [];
+  for (var i = 0; i < p.length; i++) {
+    var a = p[i];
+    if (a.tagName === 'A' && /\/ruta-black-pago(\?|$)/.test(a.href || '')) {
+      e.preventDefault();
+      setTimeout(function(){ window.rbAbrirPopup(a.href); }, 0);
+      return;
     }
-    return abrir.apply(window, arguments);
-  };
-  document.addEventListener('click', function(e){
-    var p = e.composedPath ? e.composedPath() : [];
-    window.__rbdiag.push('click ' + p.slice(0,4).map(function(n){ return n.tagName || ''; }).join('<'));
-    for (var i = 0; i < p.length; i++) if (p[i].tagName === 'A' && /\/ruta-black-pago/.test(p[i].href || '')) { window.__rbdiag.push('anchor'); }
-  }, true);
-})();
+  }
+}, true);
 </script>
 <!-- Player de Vturb (ConverteAI), insertado en la página (no en iframe) para poder tomar el clic del botón -->
 <script type="text/javascript"> var s=document.createElement("script"); s.src="https://scripts.converteai.net/b756d929-0528-4038-bfcb-0ff7efa65e9b/players/6b21a5d83ffca7e64ae4090d/v4/player.js", s.async=!0,document.head.appendChild(s); </script>
@@ -1101,7 +1096,7 @@ document.querySelectorAll('.testi img').forEach(function(im){
 <script>
 /* Popup de datos (ruta-black-pago) encima del video */
 (function(){
-  var PAG = '/rb-pago-prueba', f = null, listo = false, pend = null, foco = null;
+  var PAG = '/rb-pago-prueba', f = null, listo = false, pend = null, foco = null, seguir = false;
   function crear(){
     if (f) return;
     f = document.createElement('iframe'); f.id = 'rbPopup'; f.title = 'Tus datos para entrar a Ruta Black';
@@ -1114,8 +1109,20 @@ document.querySelectorAll('.testi img').forEach(function(im){
     f.contentWindow.rbAbrir(params);
     foco = document.activeElement;
     f.classList.add('on'); document.documentElement.style.overflow = 'hidden';
-    try { smartplayer.instances[0].pause && smartplayer.instances[0].pause(); } catch(e) {}
+    try { var v = pl(); seguir = !v.paused; if (seguir) v.pause(); } catch(e) {}
+    avisar('ctaClick');
   }
+  /* Reloj del video: con el player insertado en la página ya no llegan los mensajes del iframe, así que se repiten aquí
+     con el mismo formato. Todo lo demás (oferta en 9:45, píxel, "Habla con Mercedes") sigue leyendo lo mismo. */
+  var ID = '6b21a5d83ffca7e64ae4090d', pl = function(){ return document.querySelector('vturb-smartplayer'); };
+  function avisar(type, time){ window.dispatchEvent(new MessageEvent('message', { data: { mime:'smartplayer/page', id:ID, type:type, payload:{ time:time } } })); }
+  setInterval(function(){
+    var v = pl(); if (!v || !v.duration || !(window.smartplayer && smartplayer.instances && smartplayer.instances.length)) return;
+    if (v.inSmartAutoPlay) avisar('smartautoplayTimeUpdate', v.currentTime);
+    else if (!v.paused) avisar('videoTimeUpdate', v.currentTime);
+    else avisar('ready');
+  }, 500);
+
   window.rbAbrirPopup = function(url){
     var q = new URLSearchParams(location.search);
     try { new URL(url, location.href).searchParams.forEach(function(v, k){ q.set(k, v); }); } catch(e) {}
@@ -1126,7 +1133,7 @@ document.querySelectorAll('.testi img').forEach(function(im){
       setTimeout(function(){ if (pend !== null) location.href = PAG + '?' + pend; }, 4000); // no cargó: se abre como página
     }
   };
-  window.rbCerrarPopup = function(){ if (f) f.classList.remove('on'); document.documentElement.style.overflow = ''; try { foco && foco.focus(); } catch(e) {} };
+  window.rbCerrarPopup = function(){ if (f) f.classList.remove('on'); document.documentElement.style.overflow = ''; try { if (seguir) pl().play(); } catch(e) {} try { foco && foco.focus({preventScroll:true}); } catch(e) {} };
   /* Se deja cargado y oculto poco después de abrir la página */
   window.addEventListener('load', function(){ setTimeout(crear, 4000); });
 })();
