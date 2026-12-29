@@ -557,17 +557,21 @@
   .testi figcaption b{color:var(--ivory);font-weight:700}
   .visor{position:fixed;inset:0;z-index:100;background:rgba(5,4,3,.92);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
   .visor img{max-width:100%;max-height:100%;border-radius:10px}
-  /* "Habla con Mercedes": flotante, debajo del botón fijo de pago. Aparece con el botón de Vturb (9:45 real) */
-  .sticky .duda{display:none;align-items:center;justify-content:center;gap:8px;margin-top:8px;background:#25D366;color:#fff;
-    text-decoration:none;font-weight:800;letter-spacing:.03em;text-transform:uppercase;font-size:14px;padding:11px 12px;border-radius:12px}
-  .sticky .duda svg{width:19px;height:19px;flex:0 0 auto}
-  body.joan-on .sticky .duda{display:flex}
-  body.joan-on footer{padding-bottom:160px}
+  /* "¿Tienes alguna duda? Habla con Mercedes": tarjeta flotante bajo el botón fijo de pago. Aparece con el botón de Vturb (9:45 real) */
+  .sticky .duda-card{display:none;margin-top:10px;padding:13px 12px 12px;border:2px solid var(--neon);border-radius:18px;text-align:center;
+    background:linear-gradient(180deg,rgba(28,22,12,.96),rgba(12,10,7,.98));box-shadow:0 0 0 1px rgba(242,201,76,.18),0 0 24px rgba(242,201,76,.25)}
+  body.joan-on .sticky .duda-card{display:block}
+  .duda-card p{margin:0 0 10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:15px;color:var(--ivory)}
+  .duda-card p em{font-style:normal;color:var(--neon)}
+  .duda-card .duda{display:flex;align-items:center;justify-content:center;gap:10px;background:#25D366;color:#fff;text-decoration:none;
+    font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:16px;padding:14px 12px;border-radius:13px}
+  .duda-card .duda svg{width:20px;height:20px;flex:0 0 auto}
+  body.joan-on footer{padding-bottom:240px}
   @media(min-width:721px){
-    body.joan-on .sticky{display:block!important;left:auto;right:24px;bottom:24px;width:auto;padding:10px;border:2px solid var(--neon);
-      border-radius:18px;box-shadow:0 0 26px rgba(242,201,76,.22)}
+    body.joan-on .sticky{display:block!important;left:auto;right:24px;bottom:24px;width:360px;padding:0;background:none;border:0;
+      backdrop-filter:none;-webkit-backdrop-filter:none}
     body.joan-on .sticky .btn{display:none}
-    body.joan-on .sticky .duda{margin-top:0;white-space:nowrap;padding:12px 18px}
+    body.joan-on .sticky .duda-card{margin-top:0;padding:16px 16px 14px}
     body.joan-on footer{padding-bottom:36px}
   }
 </style>
@@ -825,7 +829,10 @@
 
 <div class="sticky" id="sticky" hidden>
   <a class="btn" data-checkout href="#">Entrar a Ruta Black por $47 al mes</a>
-  <a class="duda" id="dudaJoan" data-joan href="https://wa.me/573160864675?text=Hola%20Mercedes%2C%20vi%20el%20video%20de%20Ruta%20Black%20y%20tengo%20una%20duda" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg><span>¿Dudas? Habla con Mercedes</span></a>
+  <div class="duda-card" id="dudaJoan">
+    <p>¿Tienes alguna <em>duda?</em></p>
+    <a class="duda" data-joan href="https://wa.me/573160864675?text=Hola%20Mercedes%2C%20vi%20el%20video%20de%20Ruta%20Black%20y%20tengo%20una%20duda" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg><span>Habla con Mercedes</span></a>
+  </div>
 </div>
 <div class="toast card" id="toast" role="status" aria-live="polite"></div>
 
