@@ -12,11 +12,35 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 
+<!-- Modo interno (equipo): abrir una vez /ruta-black?interno=1 en ese navegador. Deja la URL limpia y no registra sus visitas
+     (ni web_events ni píxel; Vturb sí cuenta la vista). Se quita con /ruta-black?interno=0. No afecta a nadie más. -->
+<script>
+(function(){
+  try {
+    var u = new URL(location.href), q = u.searchParams, v = q.get('interno');
+    if (v === '1') {
+      localStorage.setItem('rb_interno', '1');
+      Object.keys(localStorage).forEach(function(k){ if (/^rb_(attr|datos|vid|vsl)/.test(k) || k.indexOf('6b21a5d83ffca7e64ae4090d') > -1) localStorage.removeItem(k); });
+    }
+    if (v === '0') localStorage.removeItem('rb_interno');
+    window.RB_INTERNO = localStorage.getItem('rb_interno') === '1';
+    q.delete('interno');
+    if (window.RB_INTERNO) {
+      q.delete('rbv');
+      if (/^(prueba|directo)$/.test(q.get('utm_source') || '')) ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){ q.delete(k); });
+    }
+    var n = u.pathname + (q.toString() ? '?' + q.toString() : '') + u.hash;
+    if (v !== null || window.RB_INTERNO) history.replaceState(null, '', n);
+  } catch(e) {}
+})();
+</script>
+
 <!-- Atribución: guarda los UTMs y, si la visita llega sin ellos, reusa los últimos (30 días) o infiere el origen por el referrer.
      Reescribe la URL con history.replaceState ANTES de que cargue el iframe de Vturb, así Vturb (país + UTM) y el botón al checkout
      de GHL reciben siempre el origen. Links a usar: ver claude/tracking-ruta-black.md en el proyecto. -->
 <script>
 (function(){
+  if (window.RB_INTERNO) return;
   try {
     var KEYS = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','ttclid','mc_id','ig'];
     var LS = 'rb_attr', DIAS = 30;
@@ -54,6 +78,7 @@
 /* Visitas: registra cada carga de la landing en Supabase (web_events, solo inserción).
    'rbv' = id de visitante; va en la URL para que Vturb lo pase al checkout y se pueda unir landing → checkout. */
 (function(){
+  if (window.RB_INTERNO) return;
   try {
     var KEY = 'sb_publishable_PWZlDzdtYTPDC4Td-eXKpA_OLYwtuhO', URL_EV = 'https://qmlablexhzpdfhzbjmmp.supabase.co/rest/v1/web_events';
     var rnd = function(){ return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); };
@@ -908,6 +933,7 @@ var CONFIG = {
   var segObjetivo = (!isNaN(segParam) && segParam >= 0) ? segParam : C.MOSTRAR_EN_SEG;
 
   /* Píxel de Meta (opcional, solo PageView base) */
+  if (window.RB_INTERNO) C.META_PIXEL_ID = '';
   if (C.META_PIXEL_ID) {
     !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
     fbq('init', C.META_PIXEL_ID);
@@ -1084,6 +1110,7 @@ document.querySelectorAll('.testi img').forEach(function(im){
 (function(){
   var a = document.querySelector('[data-joan]'); if (!a) return;
   a.addEventListener('click', function(){
+    if (window.RB_INTERNO) return;
     try { if (window.fbq) fbq('track', 'Contact', {content_name: 'Duda Ruta Black · WhatsApp'}); } catch(e){}
     try {
       var K = 'sb_publishable_PWZlDzdtYTPDC4Td-eXKpA_OLYwtuhO', q = new URLSearchParams(location.search), g = function(k){ var v = q.get(k); return v ? v.slice(0,160) : null; };

@@ -142,6 +142,9 @@
   /* EMBED: la landing lo tiene cargado y oculto; al tocar el botón de Vturb llama a rbAbrir(parámetros) */
   var EMBED = q.get('embed') === '1' && window.parent !== window;
   q.delete('embed');
+  /* Navegador del equipo (ver 'Modo interno' en ruta-black.html): se marca como prueba y no cuenta en el dashboard ni en el píxel */
+  var INTERNO = false; try { INTERNO = localStorage.getItem('rb_interno') === '1'; } catch(e) {}
+  if (INTERNO) q.set('utm_source', 'prueba');
   if (EMBED) document.documentElement.classList.add('embed');
   var $ = function(id){ return document.getElementById(id); };
 
@@ -230,6 +233,7 @@
     /* La precarga del checkout empieza al abrir el popup */
     window.rbAbrir = function(params){
       new URLSearchParams(params || '').forEach(function(v, k){ q.set(k, v); });
+      if (INTERNO) q.set('utm_source', 'prueba');
       document.documentElement.classList.add('abierto');
       evento('popup_pago_visto');
       setTimeout(precargar, 50);
